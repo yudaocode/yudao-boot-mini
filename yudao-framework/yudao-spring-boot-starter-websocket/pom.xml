@@ -67,6 +67,7 @@
             <artifactId>yudao-spring-boot-starter-biz-tenant</artifactId>
             <scope>provided</scope>
         </dependency>
+
     </dependencies>
 
 </project>
