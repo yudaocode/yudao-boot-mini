@@ -14,43 +14,48 @@
     <url>https://github.com/YunaiV/ruoyi-vue-pro</url>
 
     <properties>
-        <revision>2026.10-SNAPSHOT</revision>
+        <revision>2026.11-SNAPSHOT</revision>
         <flatten-maven-plugin.version>1.7.2</flatten-maven-plugin.version>
         <!-- 统一依赖管理 -->
-        <spring.boot.version>3.5.15</spring.boot.version>
-        <spring-ai.version>1.1.8</spring-ai.version>
+        <spring.boot.version>3.5.16</spring.boot.version>
+        <kotlin.version>2.1.21</kotlin.version>
         <!-- Web 相关 -->
         <springdoc.version>2.8.17</springdoc.version>
         <knife4j.version>4.5.0</knife4j.version>
         <!-- DB 相关 -->
         <druid.version>1.2.28</druid.version>
         <mybatis.version>3.5.19</mybatis.version>
-        <mybatis-plus.version>3.5.17</mybatis-plus.version>
+        <mybatis-plus.version>3.5.18.1</mybatis-plus.version>
+        <jsqlparser.version>5.4</jsqlparser.version>
         <mybatis-plus-join.version>1.5.9</mybatis-plus-join.version>
+        <easy-es.version>3.0.2</easy-es.version>
+        <elasticsearch-client.version>7.17.29</elasticsearch-client.version>
+        <jakarta-json.version>2.1.3</jakarta-json.version>
         <dynamic-datasource.version>4.6.0</dynamic-datasource.version>
-        <easy-trans.version>3.1.8</easy-trans.version>
+        <easy-trans.version>3.1.9</easy-trans.version>
         <redisson.version>4.8.0</redisson.version>
         <dm8.jdbc.version>8.1.3.140</dm8.jdbc.version>
         <kingbase.jdbc.version>9.0.1.jre7</kingbase.jdbc.version>
         <opengauss.jdbc.version>7.0.0-og</opengauss.jdbc.version>
         <taos.version>3.10.0</taos.version>
+        <sap.hana.jdbc.version>2.30.12</sap.hana.jdbc.version>
         <iotdb.version>2.0.8</iotdb.version>  <!-- TODO 特殊：暂不升级 2.0.10/2.0.11，其 TablePreparedStatement.execute 不设置 ResultSet，导致 Mapper 的 SELECT 为空、COUNT 为 null -->
         <!-- 消息队列 -->
         <rocketmq-spring.version>2.3.6</rocketmq-spring.version>
         <!-- 服务保障相关 -->
         <lock4j.version>2.2.7</lock4j.version>
         <!-- 监控相关 -->
-        <skywalking.version>9.7.0</skywalking.version>
-        <spring-boot-admin.version>3.5.9</spring-boot-admin.version>
-        <opentelemetry.version>1.67.0</opentelemetry.version>
+        <skywalking.version>9.8.0</skywalking.version>
+        <spring-boot-admin.version>3.5.11</spring-boot-admin.version>
+        <opentelemetry.version>1.68.0</opentelemetry.version>
         <podam.version>8.0.2.RELEASE</podam.version>
-        <jedis-mock.version>1.1.20</jedis-mock.version>
+        <jedis-mock.version>1.1.21</jedis-mock.version>
         <mockito-inline.version>5.2.0</mockito-inline.version>
         <!-- Bpm 工作流相关 -->
         <flowable.version>8.0.0</flowable.version>
         <!-- 工具类相关 -->
         <anji-plus-captcha.version>2.0.0</anji-plus-captcha.version>
-        <jsoup.version>1.23.2</jsoup.version>
+        <jsoup.version>1.24.1</jsoup.version>
         <sensitive-word.version>0.29.5</sensitive-word.version>
         <pinyin4j.version>2.5.1</pinyin4j.version>
         <lombok.version>1.18.48</lombok.version>
@@ -61,30 +66,48 @@
         <aviator.version>5.4.4</aviator.version>
         <velocity.version>2.4.1</velocity.version>
         <fastjson2.version>2.0.66</fastjson2.version>
-        <guava.version>33.7.2-jre</guava.version>
+        <guava.version>33.8.0-jre</guava.version>
         <transmittable-thread-local.version>2.14.5</transmittable-thread-local.version>
         <commons-net.version>3.13.0</commons-net.version>
-        <commons-lang3.version>3.21.0</commons-lang3.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <jsch.version>2.28.8</jsch.version>
         <tika-core.version>3.3.1</tika-core.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <ip2region.version>2.7.0</ip2region.version>
         <bizlog-sdk.version>3.0.6</bizlog-sdk.version>
-        <netty.version>4.2.19.Final</netty.version>
+        <netty.version>4.2.21.Final</netty.version>
         <mqtt.version>1.2.5</mqtt.version>
-        <vertx.version>4.5.26</vertx.version>
-        <okhttp.version>4.12.0</okhttp.version>
+        <vertx.version>4.5.36</vertx.version>
+        <okhttp.version>5.5.1</okhttp.version>
+        <okio.version>3.18.1</okio.version>
         <californium.version>3.14.0</californium.version>
         <j2mod.version>3.4.0</j2mod.version>
-        <rhino.version>1.7.15.1</rhino.version>
+        <yudao-milo.version>1.2.0-RC3-preview-20261123</yudao-milo.version>
+        <rhino.version>1.9.2</rhino.version>
+        <nashorn.version>15.6</nashorn.version>
         <!-- 三方云服务相关 -->
-        <awssdk.version>2.57.3</awssdk.version>
+        <awssdk.version>2.59.4</awssdk.version>
         <justauth.version>1.16.7</justauth.version>
         <justauth-starter.version>1.4.0</justauth-starter.version>
-        <jimureport.version>2.5.4</jimureport.version>
-        <jimubi.version>2.5.4</jimubi.version>
-        <weixin-java.version>4.8.6-20261010.094603</weixin-java.version>
-        <bouncycastle.version>1.85</bouncycastle.version>
-        <alipay-sdk-java.version>4.40.1044.ALL</alipay-sdk-java.version>
+        <jimureport.version>2.5.6.1</jimureport.version>
+        <jimubi.version>2.5.6.1</jimubi.version>
+        <ureport2.version>3.0.1</ureport2.version>
+        <weixin-java.version>4.8.6-20261108.214338</weixin-java.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <alipay-sdk-java.version>4.40.1067.ALL</alipay-sdk-java.version>
+        <!-- AI 相关 -->
+        <spring-ai.version>2.1.0-jdk17-preview-20261118</spring-ai.version>
+        <spring-ai-alibaba.version>1.1.2.2-jdk17-20261119</spring-ai-alibaba.version>
+        <tinyflow.version>1.2.6</tinyflow.version>
+        <!-- https://mvnrepository.com/artifact/com.volcengine/volcengine-java-sdk-ark-runtime -->
+        <!-- 注意：使用 volcengine-java-sdk-ark-runtime 系列（2.0.0 起兼容 Jackson 2.20+ 的 PropertyNamingStrategies），
+             与 TinyFlow 间接依赖的同名构件统一为该版本；不使用 com.volcengine:ark-runtime（0.17.0 仍引用已移除的 SNAKE_CASE） -->
+        <volcengine-ark-runtime.version>2.0.34</volcengine-ark-runtime.version>
+        <tencentcloud-sdk.version>3.1.1373</tencentcloud-sdk.version>
+        <volc-sdk.version>1.0.221</volc-sdk.version>
+        <!-- https://mvnrepository.com/artifact/com.alibaba/dashscope-sdk-java -->
+        <!-- 注意：显式声明，覆盖 TinyFlow（agents-flex-image-qwen）间接引入的 2.18.2 -->
+        <dashscope-sdk.version>2.23.6</dashscope-sdk.version>
     </properties>
 
     <dependencyManagement>
@@ -105,16 +128,30 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-dependencies</artifactId>
-                <version>${spring.boot.version}</version>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-bom</artifactId>
+                <version>${kotlin.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.springframework.ai</groupId>
-                <artifactId>spring-ai-bom</artifactId>
-                <version>${spring-ai.version}</version>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp-bom</artifactId>
+                <version>${okhttp.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okio</groupId>
+                <artifactId>okio-bom</artifactId>
+                <version>${okio.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring.boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -220,6 +257,12 @@
                 <version>${mybatis-plus.version}</version>
             </dependency>
             <dependency>
+                <!-- 注意：必须声明，mybatis-plus-jsqlparser 默认引入的 jsqlparser 5.2 无法解析 Oracle JSON_VALUE RETURNING 等 SQL！！！ -->
+                <groupId>com.github.jsqlparser</groupId>
+                <artifactId>jsqlparser</artifactId>
+                <version>${jsqlparser.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>com.baomidou</groupId>
                 <artifactId>mybatis-plus-generator</artifactId> <!-- 代码生成器，使用它解析表结构 -->
                 <version>${mybatis-plus.version}</version>
@@ -320,9 +363,41 @@
             </dependency>
 
             <dependency>
+                <groupId>com.sap.cloud.db.jdbc</groupId>
+                <artifactId>ngdbc</artifactId>
+                <version>${sap.hana.jdbc.version}</version>
+            </dependency>
+
+            <dependency>
                 <groupId>org.apache.iotdb</groupId>
                 <artifactId>iotdb-jdbc</artifactId>
                 <version>${iotdb.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>cn.iocoder.boot</groupId>
+                <artifactId>yudao-spring-boot-starter-elasticsearch</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dromara.easy-es</groupId>
+                <artifactId>easy-es-boot-starter</artifactId>
+                <version>${easy-es.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>co.elastic.clients</groupId>
+                <artifactId>elasticsearch-java</artifactId>
+                <version>${elasticsearch-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.elasticsearch.client</groupId>
+                <artifactId>elasticsearch-rest-client</artifactId>
+                <version>${elasticsearch-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.json</groupId>
+                <artifactId>jakarta.json-api</artifactId>
+                <version>${jakarta-json.version}</version>
             </dependency>
 
             <!-- Job 定时任务相关 -->
@@ -414,11 +489,9 @@
                 <version>${spring-boot-admin.version}</version>
             </dependency>
 
-            <dependency>
-                <groupId>com.github.fppt</groupId> <!-- 单元测试，我们采用内嵌的 Redis 数据库 -->
-                <artifactId>jedis-mock</artifactId>
-                <version>${jedis-mock.version}</version>
-            </dependency>
+
+
+
 
             <dependency>
                 <groupId>uk.co.jemos.podam</groupId> <!-- 单元测试，随机生成 POJO 类 -->
@@ -501,6 +574,11 @@
                 <groupId>org.apache.tika</groupId>
                 <artifactId>tika-core</artifactId> <!-- 文件类型的识别 -->
                 <version>${tika-core.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.pdfbox</groupId>
+                <artifactId>pdfbox</artifactId> <!-- PDF 的生成 -->
+                <version>${pdfbox.version}</version>
             </dependency>
 
             <dependency>
@@ -603,13 +681,6 @@
                 <version>${mqtt.version}</version>
             </dependency>
 
-            <!-- OkHttp -->
-            <dependency>
-                <groupId>com.squareup.okhttp3</groupId>
-                <artifactId>okhttp</artifactId>
-                <version>${okhttp.version}</version>
-            </dependency>
-
             <!-- CoAP - Eclipse Californium -->
             <dependency>
                 <groupId>org.eclipse.californium</groupId>
@@ -624,11 +695,25 @@
                 <version>${j2mod.version}</version>
             </dependency>
 
+            <!-- OPC UA 相关 - 芋道 Milo（JDK 17/25 使用 yudao-milo-bom；JDK 8 分支使用 yudao-milo-jdk8-bom 及 -jdk8 版本） -->
+            <dependency>
+                <groupId>cn.iocoder.boot</groupId>
+                <artifactId>yudao-milo-bom</artifactId>
+                <version>${yudao-milo.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
             <!-- JS 脚本引擎 -->
             <dependency>
                 <groupId>org.mozilla</groupId>
                 <artifactId>rhino</artifactId>
                 <version>${rhino.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openjdk.nashorn</groupId>
+                <artifactId>nashorn-core</artifactId> <!-- AJ-Report 数据集的 JS 参数校验、JS 数据转换 -->
+                <version>${nashorn.version}</version>
             </dependency>
 
             <!-- 三方云服务相关 -->
@@ -746,6 +831,64 @@
                         <artifactId>fastjson</artifactId>
                     </exclusion>
                 </exclusions>
+            </dependency>
+
+            <!-- UReport2 报表 -->
+            <dependency>
+                <groupId>cn.iocoder.ureport2</groupId>
+                <artifactId>ureport2-spring-boot-starter</artifactId>
+                <version>${ureport2.version}</version>
+            </dependency>
+
+            <!-- AI 相关 -->
+            <dependency>
+                <groupId>cn.iocoder.spring-ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>cn.iocoder.spring-ai-alibaba</groupId>
+                <artifactId>spring-ai-alibaba-bom</artifactId>
+                <version>${spring-ai-alibaba.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>dev.tinyflow</groupId>
+                <artifactId>tinyflow-java-core</artifactId> <!-- AI 工作流 -->
+                <version>${tinyflow.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>dashscope-sdk-java</artifactId> <!-- 阿里百炼 DashScope 官方 SDK -->
+                <version>${dashscope-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.volcengine</groupId>
+                <artifactId>volcengine-java-sdk-ark-runtime</artifactId> <!-- 火山方舟 -->
+                <version>${volcengine-ark-runtime.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.volcengine</groupId>
+                <artifactId>volc-sdk-java</artifactId> <!-- 火山引擎视觉智能 -->
+                <version>${volc-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tencentcloudapi</groupId>
+                <artifactId>tencentcloud-sdk-java-ocr</artifactId> <!-- 腾讯云 OCR -->
+                <version>${tencentcloud-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tencentcloudapi</groupId>
+                <artifactId>tencentcloud-sdk-java-common</artifactId> <!-- 腾讯云 SDK 公共包 -->
+                <version>${tencentcloud-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tencentcloudapi</groupId>
+                <artifactId>tencentcloud-sdk-java-tts</artifactId> <!-- 腾讯云语音合成 -->
+                <version>${tencentcloud-sdk.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

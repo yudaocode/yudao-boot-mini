@@ -17,6 +17,7 @@ import com.baomidou.mybatisplus.extension.incrementer.*;
 import com.baomidou.mybatisplus.extension.parser.JsqlParserGlobal;
 import com.baomidou.mybatisplus.extension.parser.cache.JdkSerialCaffeineJsqlParseCache;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -57,6 +58,8 @@ public class YudaoMybatisAutoConfiguration {
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor mybatisPlusInterceptor = new MybatisPlusInterceptor();
         mybatisPlusInterceptor.addInnerInterceptor(new PaginationInnerInterceptor()); // 分页插件
+        // 乐观锁插件：带 @Version 字段、且版本值非空的实体更新会进行乐观锁检查，其它实体不受影响
+        mybatisPlusInterceptor.addInnerInterceptor(new OptimisticLockerInnerInterceptor());
         // 锁定读插件：需要位于末尾，在租户、数据权限、分页等插件改写 SQL 之后，改写 SQL Server 的行锁
         mybatisPlusInterceptor.addInnerInterceptor(new ForUpdateInnerInterceptor());
         // ↓↓↓ 按需开启，可能会影响到 updateBatch 的地方：例如说文件配置管理 ↓↓↓
@@ -81,6 +84,10 @@ public class YudaoMybatisAutoConfiguration {
         return configuration -> configuration.addResultMap(new ResultMap.Builder(configuration,
                 CaseInsensitiveResultMap.RESULT_MAP_ID, CaseInsensitiveResultMap.class, new ArrayList<>()).build());
     }
+
+    // TODO @AI：我们能不能不解决这个问题，先留个 TODO 在哪里记录下，等神通的驱动解决 ；（毕竟它是少数者）
+    // TODO 神通：等待神通 7.0.14 / oscarJDBC8-4.1.152（元数据 7.20）后续驱动修复 typed LocalDateTime 毫秒误读、跨时区写入偏移及 DST gap 读取；
+    //  项目先沿用 MyBatis 默认的 LocalDateTimeTypeHandler，升级驱动后需用真实访谈入口与小数秒、跨时区读写验证，不承诺升级已修复
 
     @Bean
     @ConditionalOnProperty(prefix = "mybatis-plus.global-config.db-config", name = "id-type", havingValue = "INPUT")
