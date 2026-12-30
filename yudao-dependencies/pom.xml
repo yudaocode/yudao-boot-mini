@@ -35,7 +35,7 @@
         <jakarta-json.version>2.1.3</jakarta-json.version>
         <dynamic-datasource.version>4.6.0</dynamic-datasource.version>
         <easy-trans.version>2.3.6</easy-trans.version> <!-- Spring Boot 2.X 最多使用 2.3.6 版本 -->
-        <redisson.version>4.8.0</redisson.version>
+        <redisson.version>4.9.0</redisson.version>
         <dm8.jdbc.version>8.1.3.140</dm8.jdbc.version>
         <kingbase.jdbc.version>9.0.1.jre7</kingbase.jdbc.version>
         <opengauss.jdbc.version>7.0.0-og</opengauss.jdbc.version>
@@ -44,12 +44,14 @@
         <iotdb.version>2.0.8</iotdb.version>  <!-- TODO 特殊：暂不升级 2.0.10/2.0.11，其 TablePreparedStatement.execute 不设置 ResultSet，导致 Mapper 的 SELECT 为空、COUNT 为 null -->
         <!-- 消息队列 -->
         <rocketmq-spring.version>2.3.6</rocketmq-spring.version>
+        <javassist.version>3.25.0-GA</javassist.version>
         <!-- 服务保障相关 -->
         <lock4j.version>2.2.7</lock4j.version>
         <!-- 监控相关 -->
         <skywalking.version>9.8.0</skywalking.version>
         <spring-boot-admin.version>2.7.16</spring-boot-admin.version>
         <opentelemetry.version>1.69.1</opentelemetry.version>
+        <!-- Test 测试相关 -->
         <podam.version>7.2.11.RELEASE</podam.version> <!-- Spring Boot 2.X 最多使用 7.2.11 版本 -->
         <jedis-mock.version>1.1.21</jedis-mock.version>
         <mockito-inline.version>4.11.0</mockito-inline.version>
@@ -99,19 +101,20 @@
         <logback.version>1.2.13</logback.version> <!-- 无法使用 1.3.X 版本，启动会报错 -->
         <micrometer.version>1.15.12</micrometer.version>
         <jackson.version>2.21.4</jackson.version>
+        <snakeyaml.version>1.33</snakeyaml.version> <!-- AgentScope 的 MarkdownSkillParser 需要 1.31+ 的 LoaderOptions.setNestingDepthLimit，Spring Boot 2.7 默认 1.30 运行时报 NoSuchMethodError；不能升级到 2.X，Spring Boot 2.7 不兼容 -->
         <!-- AI 相关 -->
-        <spring-ai.version>2.1.0-jdk8-preview-20261119</spring-ai.version>
+        <spring-ai.version>2.1.1-jdk8-preview-20261206</spring-ai.version>
         <spring-ai-alibaba.version>1.1.2.2-jdk8-20261119</spring-ai-alibaba.version>
-        <tinyflow.version>1.2.6</tinyflow.version>
-        <!-- https://mvnrepository.com/artifact/com.volcengine/volcengine-java-sdk-ark-runtime -->
-        <!-- 注意：使用 volcengine-java-sdk-ark-runtime 系列（2.0.0 起兼容 Jackson 2.20+ 的 PropertyNamingStrategies），
-             与 TinyFlow 间接依赖的同名构件统一为该版本；不使用 com.volcengine:ark-runtime（0.17.0 仍引用已移除的 SNAKE_CASE） -->
+        <langchain4j.version>1.25.0-jdk8-preview-20261202</langchain4j.version>
+        <agentscope-a2a-sdk.version>2.1.0-jdk8-preview-20261202</agentscope-a2a-sdk.version> <!-- A2A Java SDK 1.5 的 JDK8 版本 -->
+        <jgit.version>5.13.5.202508271544-r</jgit.version> <!-- JDK8 只能使用 5.13.X，6.X 起需要 JDK11 -->
+        <nacos-client.version>3.3.1</nacos-client.version>
         <volcengine-ark-runtime.version>2.0.44</volcengine-ark-runtime.version>
         <tencentcloud-sdk.version>3.1.1373</tencentcloud-sdk.version>
         <volc-sdk.version>1.0.295</volc-sdk.version>
         <!-- https://mvnrepository.com/artifact/com.alibaba/dashscope-sdk-java -->
-        <!-- 注意：显式声明，覆盖 TinyFlow（agents-flex-image-qwen）间接引入的 2.18.2 -->
         <dashscope-sdk.version>2.23.8</dashscope-sdk.version>
+        <langgraph4j.version>1.9.10-jdk8-20261128</langgraph4j.version>
     </properties>
 
     <dependencyManagement>
@@ -353,8 +356,8 @@
                     </exclusion>
                     <exclusion>
                         <groupId>org.redisson</groupId>
-                        <!-- Redisson 4.x 默认依赖 redisson-spring-data-41（适配 Spring Data Redis 4.x），排除后使用下方的 spring-data-27 适配 Spring Boot 2.7 -->
-                        <artifactId>redisson-spring-data-41</artifactId>
+                        <!-- Redisson 4.9.0 默认依赖 redisson-spring-data-42（适配 Spring Data Redis 4.2），排除后使用下方的 spring-data-27 适配 Spring Boot 2.7 -->
+                        <artifactId>redisson-spring-data-42</artifactId>
                     </exclusion>
                 </exclusions>
             </dependency>
@@ -450,6 +453,12 @@
                     </exclusion>
                 </exclusions>
             </dependency>
+            <dependency>
+                <!-- RocketMQ 经 reflections 间接引入 javassist 3.21.0-GA，在 JDK 17 上会输出 tools.jar 警告，因此统一升级 -->
+                <groupId>org.javassist</groupId>
+                <artifactId>javassist</artifactId>
+                <version>${javassist.version}</version>
+            </dependency>
 
             <!-- 服务保障相关 -->
             <dependency>
@@ -515,9 +524,41 @@
                 <version>${spring-boot-admin.version}</version>
             </dependency>
 
+            <!-- Test 测试相关 -->
+            <dependency>
+                <groupId>cn.iocoder.boot</groupId>
+                <artifactId>yudao-spring-boot-starter-test</artifactId>
+                <version>${revision}</version>
+                <scope>test</scope>
+            </dependency>
 
+            <dependency>
+                <groupId>org.mockito</groupId>
+                <artifactId>mockito-inline</artifactId>
+                <version>${mockito-inline.version}</version> <!-- 支持 Mockito 的 final 类与 static 方法的 mock -->
+            </dependency>
 
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-starter-test</artifactId>
+                <version>${spring.boot.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <artifactId>asm</artifactId>
+                        <groupId>org.ow2.asm</groupId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.mockito</groupId>
+                        <artifactId>mockito-core</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
 
+            <dependency>
+                <groupId>com.github.fppt</groupId> <!-- 单元测试，我们采用内嵌的 Redis 数据库 -->
+                <artifactId>jedis-mock</artifactId>
+                <version>${jedis-mock.version}</version>
+            </dependency>
 
             <dependency>
                 <groupId>uk.co.jemos.podam</groupId> <!-- 单元测试，随机生成 POJO 类 -->
@@ -752,6 +793,12 @@
                 <artifactId>httpcore5-h2</artifactId>
                 <version>${httpcore5.version}</version>
             </dependency>
+            <!-- AgentScope 需要 SnakeYAML 1.31+，覆盖 Spring Boot 2.7 默认的 1.30；不能升级到 2.X -->
+            <dependency>
+                <groupId>org.yaml</groupId>
+                <artifactId>snakeyaml</artifactId>
+                <version>${snakeyaml.version}</version>
+            </dependency>
 
             <!-- JS 脚本引擎 -->
             <dependency>
@@ -882,10 +929,38 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- A2A SDK 的 JSON-RPC 编解码需要 Gson Strictness，Boot 2 默认版本缺少该类 -->
             <dependency>
-                <groupId>dev.tinyflow</groupId>
-                <artifactId>tinyflow-java-core</artifactId> <!-- AI 工作流 -->
-                <version>${tinyflow.version}</version>
+                <groupId>com.google.code.gson</groupId>
+                <artifactId>gson</artifactId>
+                <version>2.15.0</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.iocoder.agentscope</groupId>
+                <artifactId>agentscope-a2a-sdk-java8</artifactId> <!-- AI 远端 A2A 智能体的客户端（LangChain4j 制品），A2A 官方 Java SDK 的 JDK8 版本 -->
+                <version>${agentscope-a2a-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.jgit</groupId>
+                <artifactId>org.eclipse.jgit</artifactId> <!-- AI 技能从 Git 仓库导入 -->
+                <version>${jgit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client</artifactId> <!-- AI 远端 A2A 智能体的 Nacos 注册中心，按需引入 -->
+                <version>${nacos-client.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>cn.iocoder.langchain4j</groupId>
+                <artifactId>langchain4j-bom</artifactId> <!-- AI Agent 平台（LangChain4j） -->
+                <version>${langchain4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-parsers-standard-package</artifactId> <!-- 文件内容的解析 -->
+                <version>${tika-core.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.alibaba</groupId>
@@ -917,6 +992,12 @@
                 <artifactId>tencentcloud-sdk-java-tts</artifactId> <!-- 腾讯云语音合成 -->
                 <version>${tencentcloud-sdk.version}</version>
             </dependency>
+            <dependency>
+                <groupId>cn.iocoder.langgraph4j</groupId>
+                <artifactId>langgraph4j-core</artifactId> <!-- AI 工作流图引擎 -->
+                <version>${langgraph4j.version}</version>
+            </dependency>
+
         </dependencies>
     </dependencyManagement>
 
