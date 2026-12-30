@@ -1,6 +1,9 @@
 package cn.iocoder.yudao.module.infra.controller.admin.codegen.vo.table;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.infra.enums.codegen.CodegenFrontTypeEnum;
 import cn.iocoder.yudao.module.infra.enums.codegen.CodegenSceneEnum;
 import cn.iocoder.yudao.module.infra.enums.codegen.CodegenTemplateTypeEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -10,7 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
-@Schema(description = "管理后台 - 代码生成表定义创建/修改 Response VO")
+@Schema(description = "管理后台 - 代码生成表定义创建/修改 Request VO")
 @Data
 public class CodegenTableSaveReqVO {
 
@@ -19,6 +22,7 @@ public class CodegenTableSaveReqVO {
 
     @Schema(description = "生成场景，参见 CodegenSceneEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "导入类型不能为空")
+    @InEnum(CodegenSceneEnum.class)
     private Integer scene;
 
     @Schema(description = "表名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "yudao")
@@ -57,10 +61,12 @@ public class CodegenTableSaveReqVO {
 
     @Schema(description = "模板类型，参见 CodegenTemplateTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "模板类型不能为空")
+    @InEnum(CodegenTemplateTypeEnum.class)
     private Integer templateType;
 
     @Schema(description = "前端类型，参见 CodegenFrontTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "20")
     @NotNull(message = "前端类型不能为空")
+    @InEnum(CodegenFrontTypeEnum.class)
     private Integer frontType;
 
     @Schema(description = "父菜单编号", example = "1024")
@@ -70,7 +76,7 @@ public class CodegenTableSaveReqVO {
     private Long masterTableId;
     @Schema(description = "子表关联主表的字段编号", example = "4096")
     private Long subJoinColumnId;
-    @Schema(description = "主表与子表是否一对多", example = "4096")
+    @Schema(description = "主表与子表是否一对多", example = "true")
     private Boolean subJoinMany;
 
     @Schema(description = "树表的父字段编号", example = "8192")
@@ -82,21 +88,21 @@ public class CodegenTableSaveReqVO {
     @JsonIgnore
     public boolean isParentMenuIdValid() {
         // 生成场景为管理后台时，必须设置上级菜单，不然生成的菜单 SQL 是无父级菜单的
-        return ObjectUtil.notEqual(getScene(), CodegenSceneEnum.ADMIN.getScene())
+        return ObjUtil.notEqual(getScene(), CodegenSceneEnum.ADMIN.getScene())
                 || getParentMenuId() != null;
     }
 
     @AssertTrue(message = "关联的父表信息不全")
     @JsonIgnore
     public boolean isSubValid() {
-        return ObjectUtil.notEqual(getTemplateType(), CodegenTemplateTypeEnum.SUB)
+        return ObjUtil.notEqual(getTemplateType(), CodegenTemplateTypeEnum.SUB.getType())
                 || (ObjectUtil.isAllNotEmpty(masterTableId, subJoinColumnId, subJoinMany));
     }
 
     @AssertTrue(message = "关联的树表信息不全")
     @JsonIgnore
     public boolean isTreeValid() {
-        return ObjectUtil.notEqual(templateType, CodegenTemplateTypeEnum.TREE)
+        return ObjUtil.notEqual(getTemplateType(), CodegenTemplateTypeEnum.TREE.getType())
                 || (ObjectUtil.isAllNotEmpty(treeParentColumnId, treeNameColumnId));
     }
 

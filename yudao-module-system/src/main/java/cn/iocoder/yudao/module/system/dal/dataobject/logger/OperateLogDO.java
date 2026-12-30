@@ -31,13 +31,13 @@ public class OperateLogDO extends BaseDO {
     /**
      * 用户编号
      *
-     * 关联 MemberUserDO 的 id 属性，或者 AdminUserDO 的 id 属性
+     * 关联 MemberUserDO 的 id 属性，或者 {@link cn.iocoder.yudao.module.system.dal.dataobject.user.AdminUserDO#getId()}
      */
     private Long userId;
     /**
      * 用户类型
      *
-     * 关联 {@link  UserTypeEnum}
+     * 枚举 {@link UserTypeEnum}
      */
     private Integer userType;
     /**

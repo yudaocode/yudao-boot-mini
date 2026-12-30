@@ -62,7 +62,7 @@ public class AuthPermissionInfoRespVO {
     @Builder
     public static class MenuVO {
 
-        @Schema(description = "菜单名称", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋道")
+        @Schema(description = "菜单编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
         private Long id;
 
         @Schema(description = "父菜单 ID", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
@@ -95,6 +95,7 @@ public class AuthPermissionInfoRespVO {
         /**
          * 子路由
          */
+        @Schema(description = "子路由")
         private List<MenuVO> children;
 
     }

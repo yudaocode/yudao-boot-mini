@@ -8,7 +8,11 @@ import cn.iocoder.yudao.framework.security.core.util.SecurityFrameworkUtils;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * OAuth2 相关的工具类
@@ -77,6 +81,18 @@ public class OAuth2Utils {
         return HttpUtils.append(redirectUri, vars, keys, true);
     }
 
+    /**
+     * 构建授权失败时，重定向的 URI
+     *
+     * 授权码模式（responseType 含 code）把错误拼在 query 上，简化模式拼在 fragment 上
+     *
+     * @param redirectUri 重定向 URI
+     * @param responseType 响应类型
+     * @param state 状态
+     * @param error 错误码
+     * @param description 错误描述
+     * @return 授权失败的重定向 URI
+     */
     public static String buildUnsuccessfulRedirect(String redirectUri, String responseType, String state,
                                                    String error, String description) {
         Map<String, String> query = new LinkedHashMap<String, String>();
@@ -88,16 +104,46 @@ public class OAuth2Utils {
         return HttpUtils.append(redirectUri, query, null, !responseType.contains("code"));
     }
 
+    /**
+     * 计算距离过期时间的剩余秒数
+     *
+     * @param expireTime 过期时间
+     * @return 剩余秒数
+     */
     public static long getExpiresIn(LocalDateTime expireTime) {
         return LocalDateTimeUtil.between(LocalDateTime.now(), expireTime, ChronoUnit.SECONDS);
     }
 
+    /**
+     * 把授权范围列表拼接成以空格分隔的字符串
+     *
+     * @param scopes 授权范围列表
+     * @return 授权范围字符串
+     */
     public static String buildScopeStr(Collection<String> scopes) {
         return CollUtil.join(scopes, " ");
     }
 
+    /**
+     * 把以空格分隔的授权范围字符串拆成列表
+     *
+     * @param scope 授权范围字符串
+     * @return 授权范围列表
+     */
     public static List<String> buildScopes(String scope) {
         return StrUtil.split(scope, ' ');
+    }
+
+    /**
+     * 判断令牌是否代表用户
+     *
+     * 客户端模式的令牌只代表客户端，用户编号为 0，包括历史上按管理员类型签发的令牌，都不能作为用户的登录凭证
+     *
+     * @param userId 令牌的用户编号
+     * @return 是否代表用户
+     */
+    public static boolean hasUser(Long userId) {
+        return userId != null && userId > 0;
     }
 
 }

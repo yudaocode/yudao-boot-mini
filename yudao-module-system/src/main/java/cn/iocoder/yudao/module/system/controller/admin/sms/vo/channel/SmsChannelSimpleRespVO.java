@@ -13,7 +13,10 @@ public class SmsChannelSimpleRespVO {
     @Schema(description = "短信签名", requiredMode = Schema.RequiredMode.REQUIRED, example = "芋道源码")
     private String signature;
 
-    @Schema(description = "渠道编码，参见 SmsChannelEnum 枚举类", requiredMode = Schema.RequiredMode.REQUIRED, example = "YUN_PIAN")
+    @Schema(description = "渠道编码，参见 SmsChannelEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "ALIYUN")
     private String code;
+
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    private Integer status;
 
 }

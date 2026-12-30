@@ -2,7 +2,16 @@ package cn.iocoder.yudao.framework.quartz.core.scheduler;
 
 import cn.iocoder.yudao.framework.quartz.core.enums.JobDataKeyEnum;
 import cn.iocoder.yudao.framework.quartz.core.handler.JobHandlerInvoker;
-import org.quartz.*;
+import org.quartz.CronScheduleBuilder;
+import org.quartz.JobBuilder;
+import org.quartz.JobDataMap;
+import org.quartz.JobDetail;
+import org.quartz.JobKey;
+import org.quartz.Scheduler;
+import org.quartz.SchedulerException;
+import org.quartz.Trigger;
+import org.quartz.TriggerBuilder;
+import org.quartz.TriggerKey;
 
 import static cn.iocoder.yudao.framework.common.exception.enums.GlobalErrorCodeConstants.NOT_IMPLEMENTED;
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception0;
@@ -129,6 +138,11 @@ public class SchedulerManager {
         scheduler.triggerJob(new JobKey(jobHandlerName), data);
     }
 
+    /**
+     * 构建 Cron 触发器
+     *
+     * 触发器以处理器名作为标识。处理器参数和重试配置写入触发器的 JobDataMap，执行时由 JobHandlerInvoker 读取。
+     */
     private Trigger buildTrigger(String jobHandlerName, String jobHandlerParam, String cronExpression,
                                  Integer retryCount, Integer retryInterval) {
         return TriggerBuilder.newTrigger()

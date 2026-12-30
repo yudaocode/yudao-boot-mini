@@ -21,7 +21,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
@@ -39,7 +46,7 @@ public class Demo03StudentInnerController {
     private Demo03StudentInnerService demo03StudentInnerService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建学生")
+    @Operation(summary = "新增学生")
     @PreAuthorize("@ss.hasPermission('infra:demo03-student:create')")
     public CommonResult<Long> createDemo03Student(@Valid @RequestBody Demo03StudentInnerSaveReqVO createReqVO) {
         return success(demo03StudentInnerService.createDemo03Student(createReqVO));
@@ -72,7 +79,7 @@ public class Demo03StudentInnerController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得学生")
+    @Operation(summary = "查询学生")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('infra:demo03-student:query')")
     public CommonResult<Demo03StudentInnerRespVO> getDemo03Student(@RequestParam("id") Long id) {
@@ -81,7 +88,7 @@ public class Demo03StudentInnerController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得学生分页")
+    @Operation(summary = "查询学生分页")
     @PreAuthorize("@ss.hasPermission('infra:demo03-student:query')")
     public CommonResult<PageResult<Demo03StudentInnerRespVO>> getDemo03StudentPage(@Valid Demo03StudentInnerPageReqVO pageReqVO) {
         PageResult<Demo03StudentDO> pageResult = demo03StudentInnerService.getDemo03StudentPage(pageReqVO);
@@ -101,20 +108,16 @@ public class Demo03StudentInnerController {
                 BeanUtils.toBean(list, Demo03StudentInnerRespVO.class));
     }
 
-    // ==================== 子表（学生课程） ====================
-
     @GetMapping("/demo03-course/list-by-student-id")
-    @Operation(summary = "获得学生课程列表")
+    @Operation(summary = "查询学生课程列表")
     @Parameter(name = "studentId", description = "学生编号")
     @PreAuthorize("@ss.hasPermission('infra:demo03-student:query')")
     public CommonResult<List<Demo03CourseDO>> getDemo03CourseListByStudentId(@RequestParam("studentId") Long studentId) {
         return success(demo03StudentInnerService.getDemo03CourseListByStudentId(studentId));
     }
 
-    // ==================== 子表（学生班级） ====================
-
     @GetMapping("/demo03-grade/get-by-student-id")
-    @Operation(summary = "获得学生班级")
+    @Operation(summary = "查询学生班级")
     @Parameter(name = "studentId", description = "学生编号")
     @PreAuthorize("@ss.hasPermission('infra:demo03-student:query')")
     public CommonResult<Demo03GradeDO> getDemo03GradeByStudentId(@RequestParam("studentId") Long studentId) {

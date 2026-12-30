@@ -34,7 +34,7 @@ public class TenantJobAspect {
     @Around("@annotation(tenantJob)")
     public String around(ProceedingJoinPoint joinPoint, TenantJob tenantJob) {
         // 获得租户列表
-        List<Long> tenantIds = tenantFrameworkService.getTenantIds();
+        List<Long> tenantIds = tenantFrameworkService.getTenantIdList();
         if (CollUtil.isEmpty(tenantIds)) {
             return null;
         }
@@ -48,7 +48,7 @@ public class TenantJobAspect {
                     Object result = joinPoint.proceed();
                     results.put(tenantId, StrUtil.toStringOrEmpty(result));
                 } catch (Throwable e) {
-                    log.error("[execute][租户({}) 执行 Job 发生异常", tenantId, e);
+                    log.error("[around][租户({}) 执行 Job 发生异常]", tenantId, e);
                     results.put(tenantId, ExceptionUtil.getRootCauseMessage(e));
                 }
             });

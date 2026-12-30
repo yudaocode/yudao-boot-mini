@@ -1,9 +1,13 @@
 package cn.iocoder.yudao.module.system.controller.admin.oauth2.vo.client;
 
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.util.json.JsonUtils;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.system.enums.oauth2.OAuth2GrantTypeEnum;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.*;
+import lombok.Data;
 import org.hibernate.validator.constraints.URL;
 
 import jakarta.validation.constraints.AssertTrue;
@@ -40,6 +44,7 @@ public class OAuth2ClientSaveReqVO {
 
     @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "状态不能为空")
+    @InEnum(value = CommonStatusEnum.class, message = "状态必须是 {value}")
     private Integer status;
 
     @Schema(description = "访问令牌的有效期", requiredMode = Schema.RequiredMode.REQUIRED, example = "8640")
@@ -56,6 +61,7 @@ public class OAuth2ClientSaveReqVO {
 
     @Schema(description = "授权类型，参见 OAuth2GrantTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "password")
     @NotNull(message = "授权类型不能为空")
+    @InEnum(value = OAuth2GrantTypeEnum.class, message = "授权类型包含不支持的值")
     private List<String> authorizedGrantTypes;
 
     @Schema(description = "授权范围", example = "user_info")
@@ -74,6 +80,7 @@ public class OAuth2ClientSaveReqVO {
     private String additionalInformation;
 
     @AssertTrue(message = "附加信息必须是 JSON 格式")
+    @JsonIgnore
     public boolean isAdditionalInformationJson() {
         return StrUtil.isEmpty(additionalInformation) || JsonUtils.isJson(additionalInformation);
     }

@@ -9,6 +9,11 @@ import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;
 
+/**
+ * 短信模板 Mapper
+ *
+ * @author 芋道源码
+ */
 @Mapper
 public interface SmsTemplateMapper extends BaseMapperX<SmsTemplateDO> {
 
@@ -33,7 +38,8 @@ public interface SmsTemplateMapper extends BaseMapperX<SmsTemplateDO> {
     }
 
     default List<SmsTemplateDO> selectListByStatus(Integer status) {
-        return selectList(SmsTemplateDO::getStatus, status);
+        return selectList(new LambdaQueryWrapperX<SmsTemplateDO>()
+                .eqIfPresent(SmsTemplateDO::getStatus, status));
     }
 
 }

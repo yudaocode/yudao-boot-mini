@@ -10,8 +10,10 @@ import cn.iocoder.yudao.module.system.framework.sms.core.client.SmsClient;
 import cn.iocoder.yudao.module.system.framework.sms.core.client.SmsClientFactory;
 import cn.iocoder.yudao.module.system.framework.sms.core.property.SmsChannelProperties;
 import jakarta.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
@@ -25,17 +27,18 @@ import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.SMS_CHANNE
  * @author zzf
  */
 @Service
+@Validated
 @Slf4j
 public class SmsChannelServiceImpl implements SmsChannelService {
-
-    @Resource
-    private SmsClientFactory smsClientFactory;
 
     @Resource
     private SmsChannelMapper smsChannelMapper;
 
     @Resource
     private SmsTemplateService smsTemplateService;
+
+    @Resource
+    private SmsClientFactory smsClientFactory;
 
     @Override
     public Long createSmsChannel(SmsChannelSaveReqVO createReqVO) {
@@ -78,7 +81,14 @@ public class SmsChannelServiceImpl implements SmsChannelService {
         smsChannelMapper.deleteByIds(ids);
     }
 
-    private SmsChannelDO validateSmsChannelExists(Long id) {
+    /**
+     * 校验短信渠道是否存在
+     *
+     * @param id 渠道编号
+     * @return 短信渠道
+     */
+    @VisibleForTesting
+    SmsChannelDO validateSmsChannelExists(Long id) {
         SmsChannelDO channel = smsChannelMapper.selectById(id);
         if (channel == null) {
             throw exception(SMS_CHANNEL_NOT_EXISTS);
