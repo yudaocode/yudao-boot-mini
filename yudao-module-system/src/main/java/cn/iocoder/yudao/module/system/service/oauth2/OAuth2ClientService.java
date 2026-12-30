@@ -19,7 +19,7 @@ import java.util.List;
 public interface OAuth2ClientService {
 
     /**
-     * 创建 OAuth2 客户端
+     * 新增 OAuth2 客户端
      *
      * @param createReqVO 创建信息
      * @return 编号
@@ -48,7 +48,7 @@ public interface OAuth2ClientService {
     void deleteOAuth2ClientList(List<Long> ids);
 
     /**
-     * 获得 OAuth2 客户端
+     * 查询 OAuth2 客户端
      *
      * @param id 编号
      * @return OAuth2 客户端
@@ -56,7 +56,7 @@ public interface OAuth2ClientService {
     OAuth2ClientDO getOAuth2Client(Long id);
 
     /**
-     * 获得 OAuth2 客户端，从缓存中
+     * 查询 OAuth2 客户端，从缓存中
      *
      * @param clientId 客户端编号
      * @return OAuth2 客户端
@@ -64,7 +64,7 @@ public interface OAuth2ClientService {
     OAuth2ClientDO getOAuth2ClientFromCache(String clientId);
 
     /**
-     * 获得 OAuth2 客户端分页
+     * 查询 OAuth2 客户端分页
      *
      * @param pageReqVO 分页查询
      * @return OAuth2 客户端分页
@@ -74,10 +74,11 @@ public interface OAuth2ClientService {
     /**
      * 从缓存中，校验客户端是否合法
      *
+     * @param clientId 客户端编号
      * @return 客户端
      */
-    default OAuth2ClientDO validOAuthClientFromCache(String clientId) {
-        return validOAuthClientFromCache(clientId, null, null, null, null);
+    default OAuth2ClientDO validateOAuth2ClientFromCache(String clientId) {
+        return validateOAuth2ClientFromCache(clientId, null, null, null, null);
     }
 
     /**
@@ -92,7 +93,7 @@ public interface OAuth2ClientService {
      * @param redirectUri 重定向地址
      * @return 客户端
      */
-    OAuth2ClientDO validOAuthClientFromCache(String clientId, String clientSecret, String authorizedGrantType,
-                                             Collection<String> scopes, String redirectUri);
+    OAuth2ClientDO validateOAuth2ClientFromCache(String clientId, String clientSecret, String authorizedGrantType,
+                                                 Collection<String> scopes, String redirectUri);
 
 }

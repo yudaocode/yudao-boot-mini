@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.system.service.permission;
 
 import cn.iocoder.yudao.module.system.controller.admin.permission.vo.menu.MenuListReqVO;
-import cn.iocoder.yudao.module.system.controller.admin.permission.vo.menu.MenuSaveVO;
+import cn.iocoder.yudao.module.system.controller.admin.permission.vo.menu.MenuSaveReqVO;
 import cn.iocoder.yudao.module.system.dal.dataobject.permission.MenuDO;
 
 import java.util.Collection;
@@ -15,19 +15,19 @@ import java.util.List;
 public interface MenuService {
 
     /**
-     * 创建菜单
+     * 新增菜单
      *
      * @param createReqVO 菜单信息
-     * @return 创建出来的菜单编号
+     * @return 菜单编号
      */
-    Long createMenu(MenuSaveVO createReqVO);
+    Long createMenu(MenuSaveReqVO createReqVO);
 
     /**
      * 更新菜单
      *
      * @param updateReqVO 菜单信息
      */
-    void updateMenu(MenuSaveVO updateReqVO);
+    void updateMenu(MenuSaveReqVO updateReqVO);
 
     /**
      * 删除菜单
@@ -44,14 +44,14 @@ public interface MenuService {
     void deleteMenuList(List<Long> ids);
 
     /**
-     * 获得所有菜单列表
+     * 查询全部菜单列表
      *
      * @return 菜单列表
      */
     List<MenuDO> getMenuList();
 
     /**
-     * 基于租户，筛选菜单列表
+     * 查询符合条件的菜单列表，并按租户套餐过滤
      * 超级管理员或当前租户为系统租户时，不按租户套餐过滤
      *
      * @param reqVO 筛选条件请求 VO
@@ -62,13 +62,13 @@ public interface MenuService {
     /**
      * 过滤掉关闭的菜单及其子菜单
      *
-     * @param list 菜单列表
+     * @param menus 菜单列表
      * @return 过滤后的菜单列表
      */
-    List<MenuDO> filterDisableMenus(List<MenuDO> list);
+    List<MenuDO> filterDisableMenus(List<MenuDO> menus);
 
     /**
-     * 筛选菜单列表
+     * 查询符合条件的菜单列表
      *
      * @param reqVO 筛选条件请求 VO
      * @return 菜单列表
@@ -76,15 +76,15 @@ public interface MenuService {
     List<MenuDO> getMenuList(MenuListReqVO reqVO);
 
     /**
-     * 获得权限对应的菜单编号数组
+     * 查询权限对应的菜单编号列表，从缓存中
      *
      * @param permission 权限标识
-     * @return 数组
+     * @return 菜单编号列表
      */
     List<Long> getMenuIdListByPermissionFromCache(String permission);
 
     /**
-     * 获得菜单
+     * 查询菜单
      *
      * @param id 菜单编号
      * @return 菜单
@@ -92,10 +92,10 @@ public interface MenuService {
     MenuDO getMenu(Long id);
 
     /**
-     * 获得菜单数组
+     * 按编号查询菜单列表
      *
      * @param ids 菜单编号数组
-     * @return 菜单数组
+     * @return 菜单列表
      */
     List<MenuDO> getMenuList(Collection<Long> ids);
 

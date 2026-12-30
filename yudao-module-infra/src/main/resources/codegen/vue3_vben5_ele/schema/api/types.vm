@@ -1,0 +1,14 @@
+## Vben5 API 与页面共用的类型名：和后端 VO 一致；VO 类型为 DO 时，新增、修改和返回共用一个类型
+#if ( $table.templateType == 2 )
+#set ($queryReqVOType = "${sceneEnum.prefixClass}${table.className}ListReqVO")
+#else
+#set ($queryReqVOType = "${sceneEnum.prefixClass}${table.className}PageReqVO")
+#end
+#if ( $voType == 10 )
+#set ($saveReqVOType = "${sceneEnum.prefixClass}${table.className}SaveReqVO")
+#set ($respVOType = "${sceneEnum.prefixClass}${table.className}RespVO")
+#else
+#set ($saveReqVOType = $simpleClassName)
+#set ($respVOType = $simpleClassName)
+#end
+#set ($importRespVOType = "${sceneEnum.prefixClass}${table.className}ImportRespVO")## 导入结果的类型，开启 importEnable 时使用

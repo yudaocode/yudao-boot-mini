@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.system.service.dept;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.biz.system.permission.dto.DeptDataPermissionRespDTO;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.system.dal.dataobject.dept.DeptDO;
 import cn.iocoder.yudao.module.system.dal.mysql.dept.DeptMapper;
 import cn.iocoder.yudao.module.system.dal.redis.RedisKeyConstants;
 import cn.iocoder.yudao.module.system.service.permission.PermissionService;
+import cn.iocoder.yudao.module.system.service.user.AdminUserService;
 import com.google.common.annotations.VisibleForTesting;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -22,7 +23,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
@@ -45,6 +54,9 @@ public class DeptServiceImpl implements DeptService {
     @Resource
     @Lazy // 延迟，避免循环依赖报错
     private PermissionService permissionService;
+    @Resource
+    @Lazy // 延迟，避免循环依赖报错
+    private AdminUserService adminUserService;
 
     @Override
     @CacheEvict(cacheNames = RedisKeyConstants.DEPT_CHILDREN_ID_LIST,
@@ -57,6 +69,10 @@ public class DeptServiceImpl implements DeptService {
         validateParentDept(null, createReqVO.getParentId());
         // 校验部门名的唯一性
         validateDeptNameUnique(null, createReqVO.getParentId(), createReqVO.getName());
+        // 校验负责人的有效性
+        if (createReqVO.getLeaderUserId() != null) {
+            adminUserService.validateUser(createReqVO.getLeaderUserId());
+        }
 
         // 插入部门
         DeptDO dept = BeanUtils.toBean(createReqVO, DeptDO.class);
@@ -77,6 +93,10 @@ public class DeptServiceImpl implements DeptService {
         validateParentDept(updateReqVO.getId(), updateReqVO.getParentId());
         // 校验部门名的唯一性
         validateDeptNameUnique(updateReqVO.getId(), updateReqVO.getParentId(), updateReqVO.getName());
+        // 校验负责人的有效性
+        if (updateReqVO.getLeaderUserId() != null) {
+            adminUserService.validateUser(updateReqVO.getLeaderUserId());
+        }
 
         // 更新部门
         DeptDO updateObj = BeanUtils.toBean(updateReqVO, DeptDO.class);
@@ -149,6 +169,11 @@ public class DeptServiceImpl implements DeptService {
         }
     }
 
+    /**
+     * 校验部门是否存在，编号为空时跳过
+     *
+     * @param id 部门编号
+     */
     @VisibleForTesting
     void validateDeptExists(Long id) {
         if (id == null) {
@@ -160,13 +185,19 @@ public class DeptServiceImpl implements DeptService {
         }
     }
 
+    /**
+     * 校验父部门是否合法：不能是自己、必须存在且启用、不能是自己的子部门
+     *
+     * @param id 部门编号，新增时为空
+     * @param parentId 父部门编号
+     */
     @VisibleForTesting
     void validateParentDept(Long id, Long parentId) {
         if (parentId == null || DeptDO.PARENT_ID_ROOT.equals(parentId)) {
             return;
         }
         // 1. 不能设置自己为父部门
-        if (Objects.equals(id, parentId)) {
+        if (ObjUtil.equals(id, parentId)) {
             throw exception(DEPT_PARENT_ERROR);
         }
         // 2. 父部门不存在
@@ -174,17 +205,21 @@ public class DeptServiceImpl implements DeptService {
         if (parentDept == null) {
             throw exception(DEPT_PARENT_NOT_EXITS);
         }
-        // 3. 递归校验父部门，如果父部门是自己的子部门，则报错，避免形成环路
+        // 3. 父部门未启用
+        if (CommonStatusEnum.isDisable(parentDept.getStatus())) {
+            throw exception(DEPT_NOT_ENABLE, parentDept.getName());
+        }
+        // 4. 递归校验父部门，如果父部门是自己的子部门，则报错，避免形成环路
         if (id == null) { // id 为空，说明新增，不需要考虑环路
             return;
         }
         for (int i = 0; i < Short.MAX_VALUE; i++) {
-            // 3.1 校验环路
+            // 4.1 校验环路
             parentId = parentDept.getParentId();
-            if (Objects.equals(id, parentId)) {
+            if (ObjUtil.equals(id, parentId)) {
                 throw exception(DEPT_PARENT_IS_CHILD);
             }
-            // 3.2 继续递归下一级父部门
+            // 4.2 继续递归下一级父部门
             if (parentId == null || DeptDO.PARENT_ID_ROOT.equals(parentId)) {
                 break;
             }
@@ -195,17 +230,21 @@ public class DeptServiceImpl implements DeptService {
         }
     }
 
+    /**
+     * 校验相同父部门下，部门名是否唯一
+     *
+     * @param id 部门编号，新增时为空
+     * @param parentId 父部门编号
+     * @param name 部门名称
+     */
     @VisibleForTesting
     void validateDeptNameUnique(Long id, Long parentId, String name) {
         DeptDO dept = deptMapper.selectByParentIdAndName(parentId, name);
         if (dept == null) {
             return;
         }
-        // 如果 id 为空，说明不用比较是否为相同 id 的部门
-        if (id == null) {
-            throw exception(DEPT_NAME_DUPLICATE);
-        }
-        if (ObjectUtil.notEqual(dept.getId(), id)) {
+        // id 为空表示新增，查到同名部门即重复
+        if (ObjUtil.notEqual(dept.getId(), id)) {
             throw exception(DEPT_NAME_DUPLICATE);
         }
     }
@@ -237,7 +276,7 @@ public class DeptServiceImpl implements DeptService {
         Collection<Long> parentIds = ids;
         for (int i = 0; i < Short.MAX_VALUE; i++) { // 使用 Short.MAX_VALUE 避免 bug 场景下，存在死循环
             // 查询当前层，所有的子部门
-            List<DeptDO> depts = deptMapper.selectListByParentId(parentIds);
+            List<DeptDO> depts = deptMapper.selectListByParentIds(parentIds);
             // 1. 如果没有子部门，则结束遍历
             if (CollUtil.isEmpty(depts)) {
                 break;
@@ -255,10 +294,9 @@ public class DeptServiceImpl implements DeptService {
         Set<Long> visitedDeptIds = new HashSet<>();
         visitedDeptIds.add(id);
         DeptDO dept = getDept(id);
-        // TODO DONE @AI：使用 Short.MAX_VALUE 限制父链遍历次数，并通过已访问集合提前结束脏数据环路。
         for (int i = 0; i < Short.MAX_VALUE; i++) {
             if (dept == null || dept.getParentId() == null
-                    || ObjectUtil.equal(dept.getParentId(), DeptDO.PARENT_ID_ROOT)
+                    || ObjUtil.equals(dept.getParentId(), DeptDO.PARENT_ID_ROOT)
                     || visitedDeptIds.contains(dept.getParentId())) {
                 break;
             }
@@ -290,7 +328,7 @@ public class DeptServiceImpl implements DeptService {
         if (CollUtil.isEmpty(ids)) {
             return;
         }
-        // 获得科室信息
+        // 获得部门信息
         Map<Long, DeptDO> deptMap = getDeptMap(ids);
         // 校验
         ids.forEach(id -> {
@@ -298,7 +336,7 @@ public class DeptServiceImpl implements DeptService {
             if (dept == null) {
                 throw exception(DEPT_NOT_FOUND);
             }
-            if (!CommonStatusEnum.ENABLE.getStatus().equals(dept.getStatus())) {
+            if (CommonStatusEnum.isDisable(dept.getStatus())) {
                 throw exception(DEPT_NOT_ENABLE, dept.getName());
             }
         });

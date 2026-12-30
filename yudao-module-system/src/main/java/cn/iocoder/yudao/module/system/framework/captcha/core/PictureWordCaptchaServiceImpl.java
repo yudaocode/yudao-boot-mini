@@ -11,7 +11,9 @@ import com.anji.captcha.util.RandomUtils;
 import cn.hutool.core.util.RandomUtil;
 import org.apache.commons.lang3.Strings;
 
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.Properties;
@@ -33,8 +35,17 @@ public class PictureWordCaptchaServiceImpl extends AbstractCaptchaService {
      */
     private static final Integer LENGTH = 4;
 
+    /**
+     * 图片宽度，单位：像素
+     */
     private static final int WIDTH = 120;
+    /**
+     * 图片高度，单位：像素
+     */
     private static final int HEIGHT = 40;
+    /**
+     * 干扰线数量
+     */
     private static final int LINES = 10;
 
     @Override
@@ -44,7 +55,7 @@ public class PictureWordCaptchaServiceImpl extends AbstractCaptchaService {
 
     @Override
     public void destroy(Properties config) {
-        logger.info("start-clear-history-data-{}", captchaType());
+        logger.info("[destroy][开始清理历史数据 captchaType({})]", captchaType());
     }
 
     @Override
@@ -92,7 +103,7 @@ public class PictureWordCaptchaServiceImpl extends AbstractCaptchaService {
         try {
             value = AESUtil.aesEncrypt(captchaVO.getToken().concat("---").concat(userCode), secretKey);
         } catch (Exception e) {
-            logger.error("AES 加密失败", e);
+            logger.error("[check][token({}) AES 加密失败]", captchaVO.getToken(), e);
             afterValidateFail(captchaVO);
             return ResponseModel.errorMsg(e.getMessage());
         }
@@ -117,13 +128,17 @@ public class PictureWordCaptchaServiceImpl extends AbstractCaptchaService {
             // 二次校验取值后，即刻失效
             CaptchaServiceFactory.getCache(cacheType).delete(codeKey);
         } catch (Exception e) {
-            logger.error("验证码解析失败", e);
+            logger.error("[verification][captchaVerification({}) 验证码解析失败]", captchaVO.getCaptchaVerification(), e);
             return ResponseModel.errorMsg(e.getMessage());
         }
         return ResponseModel.success();
     }
 
-
+    /**
+     * 绘制文字验证码图片，并以新生成的 token 为 key 把校验数据写入缓存
+     *
+     * 缓存值格式为「文本,密钥」；只有开启 captchaAesStatus 时才生成 AES 密钥并返回给前端，否则密钥部分为 null
+     */
     private CaptchaVO getImageData(String text) {
         CaptchaVO dataVO = new CaptchaVO();
         BufferedImage image = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);

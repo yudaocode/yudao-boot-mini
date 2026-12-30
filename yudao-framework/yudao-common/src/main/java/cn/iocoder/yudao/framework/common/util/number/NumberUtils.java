@@ -33,6 +33,22 @@ public class NumberUtils {
     }
 
     /**
+     * 解析正整数：只认 {@link Number} 类型，且十进制文本能表示为 long 的正数
+     *
+     * 不截断小数，也不溢出：例如 1.0、超出 long 范围的 BigInteger 都返回 null
+     *
+     * @param value 值
+     * @return 正整数；不是 Number、不是整数、超出 long 范围或不大于 0 时返回 null
+     */
+    public static Long parsePositiveLong(Object value) {
+        if (!(value instanceof Number) || !NumberUtil.isLong(value.toString())) {
+            return null;
+        }
+        long number = Long.parseLong(value.toString());
+        return number > 0 ? number : null;
+    }
+
+    /**
      * 获得数字，为 null 时返回 {@link BigDecimal#ZERO}
      *
      * @param value 数字
@@ -91,10 +107,10 @@ public class NumberUtils {
      *
      * 参考 <<a href="https://gitee.com/dromara/hutool/blob/1caabb586b1f95aec66a21d039c5695df5e0f4c1/hutool-core/src/main/java/cn/hutool/core/util/DistanceUtil.java">DistanceUtil</a>> 实现，目前它已经被 hutool 删除
      *
-     * @param lat1 经度1
-     * @param lng1 纬度1
-     * @param lat2 经度2
-     * @param lng2 纬度2
+     * @param lat1 纬度 1
+     * @param lng1 经度 1
+     * @param lat2 纬度 2
+     * @param lng2 经度 2
      * @return 距离，单位：千米
      */
     public static double getDistance(double lat1, double lng1, double lat2, double lng2) {

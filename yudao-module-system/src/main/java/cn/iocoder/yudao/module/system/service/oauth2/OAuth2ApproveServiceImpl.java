@@ -13,7 +13,10 @@ import org.springframework.validation.annotation.Validated;
 
 import jakarta.annotation.Resource;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertSet;
 
@@ -32,16 +35,16 @@ public class OAuth2ApproveServiceImpl implements OAuth2ApproveService {
     private static final Integer TIMEOUT = 30 * 24 * 60 * 60; // 单位：秒
 
     @Resource
-    private OAuth2ClientService oauth2ClientService;
+    private OAuth2ApproveMapper oauth2ApproveMapper;
 
     @Resource
-    private OAuth2ApproveMapper oauth2ApproveMapper;
+    private OAuth2ClientService oauth2ClientService;
 
     @Override
     @Transactional
     public boolean checkForPreApproval(Long userId, Integer userType, String clientId, Collection<String> requestedScopes) {
-        // 第一步，基于 Client 的自动授权计算，如果 scopes 都在自动授权中，则返回 true 通过
-        OAuth2ClientDO clientDO = oauth2ClientService.validOAuthClientFromCache(clientId);
+        // 1. 基于 Client 的自动授权计算，如果 scopes 都在自动授权中，则返回 true 通过
+        OAuth2ClientDO clientDO = oauth2ClientService.validateOAuth2ClientFromCache(clientId);
         Assert.notNull(clientDO, "客户端不能为空"); // 防御性编程
         if (CollUtil.containsAll(clientDO.getAutoApproveScopes(), requestedScopes)) {
             // gh-877 - if all scopes are auto approved, approvals still need to be added to the approval store.
@@ -52,7 +55,7 @@ public class OAuth2ApproveServiceImpl implements OAuth2ApproveService {
             return true;
         }
 
-        // 第二步，算上用户已经批准的授权。如果 scopes 都包含，则返回 true
+        // 2. 算上用户已经批准的授权。如果 scopes 都包含，则返回 true
         List<OAuth2ApproveDO> approveDOs = getApproveList(userId, userType, clientId);
         Set<String> scopes = convertSet(approveDOs, OAuth2ApproveDO::getScope,
                 OAuth2ApproveDO::getApproved); // 只保留未过期的 + 同意的
@@ -87,16 +90,19 @@ public class OAuth2ApproveServiceImpl implements OAuth2ApproveService {
         return approveDOs;
     }
 
+    /**
+     * 保存批准记录：先按用户、客户端、授权范围更新，没有记录时再插入
+     */
     @VisibleForTesting
     void saveApprove(Long userId, Integer userType, String clientId,
                      String scope, Boolean approved, LocalDateTime expireTime) {
         // 先更新
         OAuth2ApproveDO approveDO = new OAuth2ApproveDO().setUserId(userId).setUserType(userType)
                 .setClientId(clientId).setScope(scope).setApproved(approved).setExpiresTime(expireTime);
-        if (oauth2ApproveMapper.update(approveDO) == 1) {
+        if (oauth2ApproveMapper.updateByUserIdAndUserTypeAndClientIdAndScope(approveDO) == 1) {
             return;
         }
-        // 失败，则说明不存在，进行更新
+        // 没有更新到记录，说明不存在，改为插入
         oauth2ApproveMapper.insert(approveDO);
     }
 

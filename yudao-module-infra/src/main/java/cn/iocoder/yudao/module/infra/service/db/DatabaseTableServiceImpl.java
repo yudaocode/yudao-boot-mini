@@ -17,6 +17,7 @@ import com.baomidou.mybatisplus.generator.query.SQLQuery;
 import com.baomidou.mybatisplus.generator.type.ITypeConvertHandler;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.Comparator;
 import java.util.List;
@@ -28,6 +29,7 @@ import java.util.stream.Collectors;
  * @author 芋道源码
  */
 @Service
+@Validated
 public class DatabaseTableServiceImpl implements DatabaseTableService {
 
     /**
@@ -48,10 +50,20 @@ public class DatabaseTableServiceImpl implements DatabaseTableService {
     }
 
     @Override
-    public TableInfo getTable(Long dataSourceConfigId, String name) {
-        return CollUtil.getFirst(getTableList0(dataSourceConfigId, name));
+    public TableInfo getTable(Long dataSourceConfigId, String tableName) {
+        return CollUtil.getFirst(getTableList0(dataSourceConfigId, tableName));
     }
 
+    /**
+     * 使用 MyBatis Plus Generator 读取数据源的表结构
+     *
+     * name 非空时只读取该表。为空时读取全部表，并排除视图、工作流、定时任务和 Oracle 系统表。
+     * 结果按表名排序。数据源不存在时抛出异常。
+     *
+     * @param dataSourceConfigId 数据源配置编号
+     * @param name               表名，允许空
+     * @return 表结构列表
+     */
     private List<TableInfo> getTableList0(Long dataSourceConfigId, String name) {
         // 获得数据源配置
         DataSourceConfigDO config = dataSourceConfigService.getDataSourceConfig(dataSourceConfigId);

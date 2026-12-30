@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.system.controller.admin.oauth2.vo.user;
 
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.system.enums.common.SexEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -28,7 +30,8 @@ public class OAuth2UserUpdateReqVO {
     @Length(min = 11, max = 11, message = "手机号长度必须 11 位")
     private String mobile;
 
-    @Schema(description = "用户性别，参见 SexEnum 枚举类", example = "1")
+    @Schema(description = "用户性别，参见 SexEnum 枚举", example = "1")
+    @InEnum(value = SexEnum.class, message = "用户性别必须是 {value}")
     private Integer sex;
 
 }

@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.system.framework.sms.core.client.impl;
 import cn.hutool.core.date.format.FastDateFormat;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.HexUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.crypto.digest.HmacAlgorithm;
@@ -20,7 +21,12 @@ import cn.iocoder.yudao.module.system.framework.sms.core.property.SmsChannelProp
 import com.google.common.annotations.VisibleForTesting;
 
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.TreeMap;
 
 import static cn.hutool.crypto.digest.DigestUtil.sha256Hex;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -34,8 +40,17 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
  */
 public class TencentSmsClient extends AbstractSmsClient {
 
+    /**
+     * 短信 API 的域名
+     */
     private static final String HOST = "sms.tencentcloudapi.com";
+    /**
+     * 短信 API 的版本
+     */
     private static final String VERSION = "2021-01-11";
+    /**
+     * 短信 API 的地域
+     */
     private static final String REGION = "ap-guangzhou";
 
     /**
@@ -73,10 +88,20 @@ public class TencentSmsClient extends AbstractSmsClient {
         Assert.isTrue(keys.length == 2, "腾讯云短信 apiKey 配置格式错误，请配置 为[secretId sdkAppId]");
     }
 
+    /**
+     * 获得 SDK AppId，即 apiKey 空格后的部分
+     *
+     * @return SDK AppId
+     */
     private String getSdkAppId() {
         return StrUtil.subAfter(properties.getApiKey(), " ", true);
     }
 
+    /**
+     * 获得 SecretId，即 apiKey 空格前的部分
+     *
+     * @return SecretId
+     */
     private String getApiKey() {
         return StrUtil.subBefore(properties.getApiKey(), " ", true);
     }
@@ -104,7 +129,7 @@ public class TencentSmsClient extends AbstractSmsClient {
                     .setApiMsg(error.getStr("Message"));
         }
         JSONObject sendResult = responseResult.getJSONArray("SendStatusSet").getJSONObject(0);
-        return new SmsSendRespDTO().setSuccess(Objects.equals(API_CODE_SUCCESS, sendResult.getStr("Code")))
+        return new SmsSendRespDTO().setSuccess(ObjUtil.equals(API_CODE_SUCCESS, sendResult.getStr("Code")))
                 .setApiRequestId(responseResult.getStr("RequestId"))
                 .setSerialNo(sendResult.getStr("SerialNo"))
                 .setApiMsg(sendResult.getStr("Message"));
@@ -113,7 +138,7 @@ public class TencentSmsClient extends AbstractSmsClient {
     @Override
     public List<SmsReceiveRespDTO> parseSmsReceiveStatus(String text) {
         JSONArray statuses = JSONUtil.parseArray(text);
-        // 字段参考
+        // 字段参考 https://cloud.tencent.com/document/product/382/52077
         return convertList(statuses, status -> {
             JSONObject statusObj = (JSONObject) status;
             return new SmsReceiveRespDTO()
@@ -144,6 +169,12 @@ public class TencentSmsClient extends AbstractSmsClient {
                 .setAuditReason(statusResult.get("ReviewReply").toString());
     }
 
+    /**
+     * 将腾讯云的模板审核状态，转换成 {@link SmsTemplateAuditStatusEnum}
+     *
+     * @param templateStatus 腾讯云的模板审核状态
+     * @return 审核状态
+     */
     @VisibleForTesting
     Integer convertSmsTemplateAuditStatus(int templateStatus) {
         switch (templateStatus) {
@@ -195,6 +226,13 @@ public class TencentSmsClient extends AbstractSmsClient {
         return JSONUtil.parseObj(responseBody);
     }
 
+    /**
+     * 计算 HmacSHA256 签名
+     *
+     * @param key 密钥
+     * @param msg 待签名内容
+     * @return 签名结果
+     */
     private static byte[] hmac256(byte[] key, String msg) {
         return DigestUtil.hmac(HmacAlgorithm.HmacSHA256, key).digest(msg);
     }

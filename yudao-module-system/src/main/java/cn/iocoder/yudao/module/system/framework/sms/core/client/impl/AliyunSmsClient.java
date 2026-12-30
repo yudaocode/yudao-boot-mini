@@ -3,7 +3,8 @@ package cn.iocoder.yudao.module.system.framework.sms.core.client.impl;
 import cn.hutool.core.date.format.FastDateFormat;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.SecureUtil;
 import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.json.JSONArray;
@@ -22,7 +23,11 @@ import com.google.common.annotations.VisibleForTesting;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -64,7 +69,7 @@ public class AliyunSmsClient extends AbstractSmsClient {
 
         // 2. 解析请求
         return new SmsSendRespDTO()
-                .setSuccess(Objects.equals(response.getStr("Code"), RESPONSE_CODE_SUCCESS))
+                .setSuccess(ObjUtil.equals(response.getStr("Code"), RESPONSE_CODE_SUCCESS))
                 .setSerialNo(response.getStr("BizId"))
                 .setApiRequestId(response.getStr("RequestId"))
                 .setApiCode(response.getStr("Code"))
@@ -98,7 +103,7 @@ public class AliyunSmsClient extends AbstractSmsClient {
 
         // 2.1 请求失败
         String code = response.getStr("Code");
-        if (ObjectUtil.notEqual(code, RESPONSE_CODE_SUCCESS)) {
+        if (ObjUtil.notEqual(code, RESPONSE_CODE_SUCCESS)) {
             log.error("[getSmsTemplate][模版编号({}) 响应不正确({})]", apiTemplateId, response);
             return null;
         }
@@ -110,6 +115,12 @@ public class AliyunSmsClient extends AbstractSmsClient {
                 .setAuditReason(response.getStr("Reason"));
     }
 
+    /**
+     * 将阿里云的模板审核状态，转换成 {@link SmsTemplateAuditStatusEnum}
+     *
+     * @param templateStatus 阿里云的模板审核状态
+     * @return 审核状态
+     */
     @VisibleForTesting
     @SuppressWarnings("EnhancedSwitchMigration")
     Integer convertSmsTemplateAuditStatus(Integer templateStatus) {
@@ -124,7 +135,7 @@ public class AliyunSmsClient extends AbstractSmsClient {
     /**
      * 请求阿里云短信
      *
-     * @see <a href="https://help.aliyun.com/zh/sdk/product-overview/v3-request-structure-and-signature">V3 版本请求体&签名机制</>
+     * @see <a href="https://help.aliyun.com/zh/sdk/product-overview/v3-request-structure-and-signature">V3 版本请求体&签名机制</a>
      * @param apiName 请求的 API 名称
      * @param queryParams 请求参数
      * @return 请求结果
@@ -152,8 +163,8 @@ public class AliyunSmsClient extends AbstractSmsClient {
         StringBuilder canonicalHeaders = new StringBuilder(); // 构造请求头，多个规范化消息头，按照消息头名称（小写）的字符代码顺序以升序排列后拼接在一起
         StringBuilder signedHeadersBuilder = new StringBuilder(); // 已签名消息头列表，多个请求头名称（小写）按首字母升序排列并以英文分号（;）分隔
         headers.entrySet().stream().filter(entry -> entry.getKey().toLowerCase().startsWith("x-acs-")
-                        || "host".equalsIgnoreCase(entry.getKey())
-                        || "content-type".equalsIgnoreCase(entry.getKey()))
+                        || StrUtil.equalsIgnoreCase("host", entry.getKey())
+                        || StrUtil.equalsIgnoreCase("content-type", entry.getKey()))
                 .sorted(Map.Entry.comparingByKey()).forEach(entry -> {
                     String lowerKey = entry.getKey().toLowerCase();
                     canonicalHeaders.append(lowerKey).append(":").append(String.valueOf(entry.getValue()).trim()).append("\n");
@@ -180,7 +191,7 @@ public class AliyunSmsClient extends AbstractSmsClient {
     }
 
     /**
-     * 对指定的字符串进行 URL 编码，并对特定的字符进行替换，以符合URL编码规范
+     * 对指定的字符串进行 URL 编码，并对特定的字符进行替换，以符合 URL 编码规范
      *
      * @param str 需要进行 URL 编码的字符串
      * @return 编码后的字符串

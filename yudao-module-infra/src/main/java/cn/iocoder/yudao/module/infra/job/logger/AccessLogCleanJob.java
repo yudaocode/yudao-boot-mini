@@ -33,8 +33,8 @@ public class AccessLogCleanJob implements JobHandler {
     @Override
     @TenantIgnore
     public String execute(String param) {
-        Integer count = apiAccessLogService.cleanAccessLog(JOB_CLEAN_RETAIN_DAY, DELETE_LIMIT);
-        log.info("[execute][定时执行清理访问日志数量 ({}) 个]", count);
+        Integer count = apiAccessLogService.cleanApiAccessLog(JOB_CLEAN_RETAIN_DAY, DELETE_LIMIT);
+        log.info("[execute][定时执行清理访问日志数量({}) 个]", count);
         return String.format("定时执行清理访问日志数量 %s 个", count);
     }
 

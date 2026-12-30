@@ -3,6 +3,7 @@ package cn.iocoder.yudao.module.system.service.mail;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.ReUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.system.controller.admin.mail.vo.template.MailTemplatePageReqVO;
@@ -29,10 +30,11 @@ import java.util.regex.Pattern;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.MAIL_TEMPLATE_CODE_EXISTS;
+import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.MAIL_TEMPLATE_DISABLE;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.MAIL_TEMPLATE_NOT_EXISTS;
 
 /**
- * 邮箱模版 Service 实现类
+ * 邮件模版 Service 实现类
  *
  * @author wangjingyi
  * @since 2022-03-21
@@ -75,7 +77,7 @@ public class MailTemplateServiceImpl implements MailTemplateService {
         // 校验是否存在
         validateMailTemplateExists(updateReqVO.getId());
         // 校验 code 是否唯一
-        validateCodeUnique(updateReqVO.getId(),updateReqVO.getCode());
+        validateCodeUnique(updateReqVO.getId(), updateReqVO.getCode());
 
         // 更新
         MailTemplateDO updateObj = BeanUtils.toBean(updateReqVO, MailTemplateDO.class)
@@ -83,6 +85,12 @@ public class MailTemplateServiceImpl implements MailTemplateService {
         mailTemplateMapper.updateById(updateObj);
     }
 
+    /**
+     * 校验邮件模版编码是否唯一
+     *
+     * @param id 模版编号，新增时为空
+     * @param code 模版编码
+     */
     @VisibleForTesting
     void validateCodeUnique(Long id, String code) {
         MailTemplateDO template = mailTemplateMapper.selectByCode(code);
@@ -114,7 +122,13 @@ public class MailTemplateServiceImpl implements MailTemplateService {
         mailTemplateMapper.deleteByIds(ids);
     }
 
-    private void validateMailTemplateExists(Long id) {
+    /**
+     * 校验邮件模版是否存在
+     *
+     * @param id 模版编号
+     */
+    @VisibleForTesting
+    void validateMailTemplateExists(Long id) {
         if (mailTemplateMapper.selectById(id) == null) {
             throw exception(MAIL_TEMPLATE_NOT_EXISTS);
         }
@@ -129,6 +143,17 @@ public class MailTemplateServiceImpl implements MailTemplateService {
     @Cacheable(value = RedisKeyConstants.MAIL_TEMPLATE, key = "#code", unless = "#result == null")
     public MailTemplateDO getMailTemplateByCodeFromCache(String code) {
         return mailTemplateMapper.selectByCode(code);
+    }
+
+    @Override
+    public void validateMailTemplateEnabled(String code) {
+        MailTemplateDO template = mailTemplateMapper.selectByCode(code);
+        if (template == null) {
+            throw exception(MAIL_TEMPLATE_NOT_EXISTS);
+        }
+        if (CommonStatusEnum.isDisable(template.getStatus())) {
+            throw exception(MAIL_TEMPLATE_DISABLE, template.getName());
+        }
     }
 
     @Override
@@ -176,7 +201,11 @@ public class MailTemplateServiceImpl implements MailTemplateService {
     }
 
     /**
-     * 解析标题和内容中的参数
+     * 解析标题和内容中的参数，按出现顺序去重
+     *
+     * @param title 标题
+     * @param content 内容
+     * @return 参数列表
      */
     @VisibleForTesting
     public List<String> parseTemplateTitleAndContentParams(String title, String content) {

@@ -13,7 +13,17 @@ import lombok.Getter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
-import java.time.*;
+import java.time.DateTimeException;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.Month;
+import java.time.Period;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -386,6 +396,7 @@ public class LocalDateTimeUtils {
         TimeRange currentRange = CollUtil.getFirst(sortedRanges);
         for (int i = 1; i < sortedRanges.size(); i++) {
             TimeRange nextRange = sortedRanges.get(i);
+            // 下一段的开始晚于当前段的结束，两段之间有空隙，不合并；开始等于结束视为首尾相接，会合并
             if (nextRange.getStartTime().isAfter(currentRange.getEndTime())) {
                 result.add(currentRange);
                 currentRange = nextRange;

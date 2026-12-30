@@ -20,7 +20,14 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -46,7 +53,7 @@ public class NoticeController {
     private SseSenderApi sseSenderApi;
 
     @PostMapping("/create")
-    @Operation(summary = "创建通知公告")
+    @Operation(summary = "新增通知公告")
     @PreAuthorize("@ss.hasPermission('system:notice:create')")
     public CommonResult<Long> createNotice(@Valid @RequestBody NoticeSaveReqVO createReqVO) {
         Long noticeId = noticeService.createNotice(createReqVO);
@@ -54,7 +61,7 @@ public class NoticeController {
     }
 
     @PutMapping("/update")
-    @Operation(summary = "修改通知公告")
+    @Operation(summary = "更新通知公告")
     @PreAuthorize("@ss.hasPermission('system:notice:update')")
     public CommonResult<Boolean> updateNotice(@Valid @RequestBody NoticeSaveReqVO updateReqVO) {
         noticeService.updateNotice(updateReqVO);
@@ -80,7 +87,7 @@ public class NoticeController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获取通知公告列表")
+    @Operation(summary = "查询通知公告分页")
     @PreAuthorize("@ss.hasPermission('system:notice:query')")
     public CommonResult<PageResult<NoticeRespVO>> getNoticePage(@Validated NoticePageReqVO pageReqVO) {
         PageResult<NoticeDO> pageResult = noticeService.getNoticePage(pageReqVO);
@@ -88,7 +95,7 @@ public class NoticeController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得通知公告")
+    @Operation(summary = "查询通知公告")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('system:notice:query')")
     public CommonResult<NoticeRespVO> getNotice(@RequestParam("id") Long id) {
@@ -103,8 +110,8 @@ public class NoticeController {
             @Parameter(name = "transport", description = "推送方式，可选 WEBSOCKET、SSE；为空时使用 WEBSOCKET（兼容旧版本）", example = "SSE")
     })
     @PreAuthorize("@ss.hasPermission('system:notice:update')")
-    public CommonResult<Boolean> push(@RequestParam("id") Long id,
-                                      @RequestParam(value = "transport", defaultValue = TRANSPORT_WEBSOCKET) String transport) {
+    public CommonResult<Boolean> pushNotice(@RequestParam("id") Long id,
+                                            @RequestParam(value = "transport", defaultValue = TRANSPORT_WEBSOCKET) String transport) {
         NoticeDO notice = noticeService.getNotice(id);
         Assert.notNull(notice, "公告不能为空");
         // 通过 SSE 或 WebSocket 推送给在线的用户

@@ -31,7 +31,18 @@ public interface OAuth2TokenService {
     OAuth2AccessTokenDO createAccessToken(Long userId, Integer userType, String clientId, List<String> scopes);
 
     /**
+     * 创建客户端的访问令牌，用于客户端模式
+     * 注意：该令牌只代表客户端，不代表任何用户；不会创建刷新令牌，过期后由客户端重新申请
+     *
+     * @param clientId 客户端编号
+     * @param scopes 授权范围
+     * @return 访问令牌的信息
+     */
+    OAuth2AccessTokenDO createClientAccessToken(String clientId, List<String> scopes);
+
+    /**
      * 刷新访问令牌
+     * 注意：历史上为客户端模式签发的刷新令牌不代表用户，不允许刷新
      *
      * 参考 DefaultTokenServices 的 refreshAccessToken 方法
      *
@@ -42,7 +53,7 @@ public interface OAuth2TokenService {
     OAuth2AccessTokenDO refreshAccessToken(String refreshToken, String clientId);
 
     /**
-     * 获得访问令牌
+     * 查询访问令牌
      *
      * 参考 DefaultTokenServices 的 getAccessToken 方法
      *
@@ -65,13 +76,13 @@ public interface OAuth2TokenService {
      *
      * 参考 DefaultTokenServices 的 revokeToken 方法
      *
-     * @param accessToken 刷新令牌
+     * @param accessToken 访问令牌
      * @return 访问令牌的信息
      */
     OAuth2AccessTokenDO removeAccessToken(String accessToken);
 
     /**
-     * 移除访问令牌
+     * 移除指定用户的全部访问令牌
      * 注意：该流程中，会移除相关的刷新令牌
      *
      * 参考 DefaultTokenServices 的 revokeToken 方法
@@ -89,7 +100,7 @@ public interface OAuth2TokenService {
     void removeAdminUserTokens(Collection<Long> userIds);
 
     /**
-     * 获得访问令牌分页
+     * 查询访问令牌分页
      *
      * @param reqVO 请求
      * @return 访问令牌分页
@@ -100,7 +111,8 @@ public interface OAuth2TokenService {
      * 清理过期 exceedDay 天的刷新令牌
      *
      * @param exceedDay   过期多少天就进行清理
-     * @param deleteLimit 清理的间隔条数
+     * @param deleteLimit 每次删除的条数
+     * @return 清理条数
      */
     Integer cleanRefreshToken(Integer exceedDay, Integer deleteLimit);
 
@@ -108,7 +120,8 @@ public interface OAuth2TokenService {
      * 清理过期 exceedDay 天的访问令牌
      *
      * @param exceedDay   过期多少天就进行清理
-     * @param deleteLimit 清理的间隔条数
+     * @param deleteLimit 每次删除的条数
+     * @return 清理条数
      */
     Integer cleanAccessToken(Integer exceedDay, Integer deleteLimit);
 }

@@ -9,6 +9,11 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * 部门 Mapper
+ *
+ * @author 芋道源码
+ */
 @Mapper
 public interface DeptMapper extends BaseMapperX<DeptDO> {
 
@@ -26,12 +31,12 @@ public interface DeptMapper extends BaseMapperX<DeptDO> {
         return selectCount(DeptDO::getParentId, parentId);
     }
 
-    default List<DeptDO> selectListByParentId(Collection<Long> parentIds) {
+    default List<DeptDO> selectListByParentIds(Collection<Long> parentIds) {
         return selectList(DeptDO::getParentId, parentIds);
     }
 
-    default List<DeptDO> selectListByLeaderUserId(Long id) {
-        return selectList(DeptDO::getLeaderUserId, id);
+    default List<DeptDO> selectListByLeaderUserId(Long leaderUserId) {
+        return selectList(DeptDO::getLeaderUserId, leaderUserId);
     }
 
 }

@@ -93,7 +93,7 @@ public class YudaoWebSecurityConfigurerAdapter {
      * 配置 URL 的安全配置
      *
      * anyRequest          |   匹配所有请求路径
-     * access              |   SpringEl表达式结果为true时可以访问
+     * access              |   SpringEl 表达式结果为 true 时可以访问
      * anonymous           |   匿名可以访问
      * denyAll             |   用户不能访问
      * fullyAuthenticated  |   用户完全认证可以访问（非remember-me下自动登录）
@@ -156,6 +156,14 @@ public class YudaoWebSecurityConfigurerAdapter {
         return webProperties.getAppApi().getPrefix() + url;
     }
 
+    /**
+     * 扫描 {@link PermitAll} 注解，获得免登录的 URL
+     *
+     * 方法或 Controller 类上有注解即生效。
+     * 未限定请求方法的 @RequestMapping 接口，按 GET、POST、PUT、DELETE、HEAD、PATCH 全部放行。
+     *
+     * @return 请求方法与 URL 的映射
+     */
     private Multimap<HttpMethod, String> getPermitAllUrlsFromAnnotations() {
         Multimap<HttpMethod, String> result = HashMultimap.create();
         // 获得接口对应的 HandlerMethod 集合

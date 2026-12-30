@@ -22,7 +22,11 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.TreeMap;
 
 import static cn.hutool.crypto.digest.DigestUtil.sha256Hex;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertList;
@@ -36,7 +40,7 @@ import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.
 @Slf4j
 public class HuaweiSmsClient extends AbstractSmsClient {
 
-    private static final String URL = "https://smsapi.cn-north-4.myhuaweicloud.com:443/sms/batchSendSms/v1";//APP接入地址+接口访问URI
+    private static final String URL = "https://smsapi.cn-north-4.myhuaweicloud.com:443/sms/batchSendSms/v1";// APP 接入地址 + 接口访问 URI
     private static final String HOST = "smsapi.cn-north-4.myhuaweicloud.com:443";
     private static final String SIGNEDHEADERS = "content-type;host;x-sdk-date";
 
@@ -52,9 +56,9 @@ public class HuaweiSmsClient extends AbstractSmsClient {
     /**
      * 参数校验华为云的 sender 通道号
      *
-     * 原因是：验华为云发放短信的时候，需要额外的参数 sender
+     * 原因是：华为云发送短信的时候，需要额外的参数 sender
      *
-     * 解决方案：考虑到不破坏原有的 apiKey + apiSecret 的结构，所以将 secretId 拼接到 apiKey 字段中，格式为 "secretId sdkAppId"。
+     * 解决方案：考虑到不破坏原有的 apiKey + apiSecret 的结构，所以将 sender 通道号拼接到 apiKey 字段中，格式为 "accessKeyId sender"。
      *
      * @param properties 配置
      */
@@ -65,10 +69,20 @@ public class HuaweiSmsClient extends AbstractSmsClient {
         Assert.isTrue(keys.length == 2, "华为云短信 apiKey 配置格式错误，请配置 为[accessKeyId sender]");
     }
 
+    /**
+     * 获得 AccessKey，即 apiKey 空格前的部分
+     *
+     * @return AccessKey
+     */
     private String getAccessKey() {
         return StrUtil.subBefore(properties.getApiKey(), " ", true);
     }
 
+    /**
+     * 获得签名通道号，即 apiKey 空格后的部分
+     *
+     * @return 签名通道号
+     */
     private String getSender() {
         return StrUtil.subAfter(properties.getApiKey(), " ", true);
     }
@@ -76,6 +90,7 @@ public class HuaweiSmsClient extends AbstractSmsClient {
     @Override
     public SmsSendRespDTO sendSms(Long sendLogId, String mobile, String apiTemplateId,
                                   List<KeyValue<String, Object>> templateParams) throws Throwable {
+        // 1. 执行请求
         StringBuilder requestBody = new StringBuilder();
         appendToBody(requestBody, "from=", getSender());
         appendToBody(requestBody, "&to=", mobile);
@@ -100,7 +115,7 @@ public class HuaweiSmsClient extends AbstractSmsClient {
     /**
      * 请求华为云短信
      *
-     * @see <a href="认证鉴权">https://support.huaweicloud.com/api-msgsms/sms_05_0046.html</a>
+     * @see <a href="https://support.huaweicloud.com/api-msgsms/sms_05_0046.html">认证鉴权</a>
      * @param uri 请求 URI
      * @param method 请求 Method
      * @param requestBody 请求 Body
@@ -153,6 +168,13 @@ public class HuaweiSmsClient extends AbstractSmsClient {
                 .setAuditStatus(SmsTemplateAuditStatusEnum.SUCCESS.getStatus()).setAuditReason(null);
     }
 
+    /**
+     * 拼接请求体参数，值为空时跳过
+     *
+     * @param body 请求体
+     * @param key 参数名，包含连接符与等号
+     * @param value 参数值
+     */
     private static void appendToBody(StringBuilder body, String key, String value) {
         if (StrUtil.isNotEmpty(value)) {
             body.append(key).append(HttpUtils.encodeUtf8(value));

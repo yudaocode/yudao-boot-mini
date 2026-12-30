@@ -8,6 +8,11 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * 角色和菜单关联 Mapper
+ *
+ * @author 芋道源码
+ */
 @Mapper
 public interface RoleMenuMapper extends BaseMapperX<RoleMenuDO> {
 
@@ -15,7 +20,7 @@ public interface RoleMenuMapper extends BaseMapperX<RoleMenuDO> {
         return selectList(RoleMenuDO::getRoleId, roleId);
     }
 
-    default List<RoleMenuDO> selectListByRoleId(Collection<Long> roleIds) {
+    default List<RoleMenuDO> selectListByRoleIds(Collection<Long> roleIds) {
         return selectList(RoleMenuDO::getRoleId, roleIds);
     }
 

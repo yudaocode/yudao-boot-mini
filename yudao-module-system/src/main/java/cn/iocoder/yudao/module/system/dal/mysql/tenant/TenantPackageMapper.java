@@ -9,6 +9,11 @@ import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;
 
+/**
+ * 租户套餐 Mapper
+ *
+ * @author 芋道源码
+ */
 @Mapper
 public interface TenantPackageMapper extends BaseMapperX<TenantPackageDO> {
 
@@ -22,10 +27,12 @@ public interface TenantPackageMapper extends BaseMapperX<TenantPackageDO> {
     }
 
     default List<TenantPackageDO> selectListByStatus(Integer status) {
-        return selectList(TenantPackageDO::getStatus, status);
+        return selectList(new LambdaQueryWrapperX<TenantPackageDO>()
+                .eqIfPresent(TenantPackageDO::getStatus, status));
     }
 
     default TenantPackageDO selectByName(String name) {
         return selectOne(TenantPackageDO::getName, name);
     }
+
 }

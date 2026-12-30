@@ -1,6 +1,271 @@
+<!-- ${table.classComment}新增和编辑表单 -->
+<script setup lang="ts">
+#if ( $voType == 10 )
+#set ($saveReqVOType = "${sceneEnum.prefixClass}${table.className}SaveReqVO")
+#else
+#set ($saveReqVOType = $simpleClassName)
+#end
+## 表单字段的默认值：多选框为空数组，FileUpload 的 modelValue 不允许 undefined，使用空字符串
+#macro (vue3FormDefaultValue $column)#if ($column.htmlType == "checkbox")[]#elseif ($column.htmlType == "fileUpload")''#{else}undefined#end#end
+## 表单默认值只维护一份：含数组字段时用构建方法，每次返回新对象；否则用 defaultData
+#set ($formArrayDefault = false)
+#foreach ($column in $columns)
+#if (($column.createOperation || $column.updateOperation) && $column.htmlType == "checkbox")
+#set ($formArrayDefault = true)
+#end
+#end
+import type { FormInstance, FormRules } from 'element-plus'
+import type { ${saveReqVOType} } from '@/api/${frontModuleName}/${frontBusinessName}'
+## 只导入实际用到的字典常量与字典选项方法：与下方字段的渲染规则一致，避免生成未使用的导入
+#set ($useIntDictOptions = false)
+#set ($useStrDictOptions = false)
+#set ($useBoolDictOptions = false)
+#set ($useDictOptions = false)
+#foreach ($column in $columns)
+#if (($column.createOperation || $column.updateOperation) && !($table.templateType == 2 && $column.id == $treeParentColumn.id) && ($column.htmlType == "select" || $column.htmlType == "checkbox" || $column.htmlType == "radio") && "" != $column.dictType)
+#if ($codegenHelper.isLongCollection($column) || $column.javaType == "String")
+#set ($useStrDictOptions = true)
+#elseif ($column.javaType == "Integer" || $column.javaType == "Long" || $column.javaType == "Byte" || $column.javaType == "Short")
+#set ($useIntDictOptions = true)
+#elseif ($column.javaType == "Boolean")
+#set ($useBoolDictOptions = true)
+#else
+## 其它 Java 类型：下方渲染时使用默认的 getDictOptions
+#set ($useDictOptions = true)
+#end
+#end
+#end
+#set ($dictMethods = [])
+#if ($useIntDictOptions)
+#set ($ignored = $dictMethods.add("getIntDictOptions"))
+#end
+#if ($useStrDictOptions)
+#set ($ignored = $dictMethods.add("getStringDictOptions"))
+#end
+#if ($useBoolDictOptions)
+#set ($ignored = $dictMethods.add("getBoolDictOptions"))
+#end
+#if ($useDictOptions)
+#set ($ignored = $dictMethods.add("getDictOptions"))
+#end
+#if (!$dictMethods.isEmpty())
+import { DICT_TYPE } from '@/utils/constants'
+import { #foreach ($dictMethod in $dictMethods)$dictMethod#if ($foreach.hasNext), #end#end } from '@/utils/dict'
+#end
+import {
+  create${simpleClassName},
+  get${simpleClassName},
+#if ( $table.templateType == 2 )
+  get${simpleClassName}List,
+#end
+  update${simpleClassName}
+} from '@/api/${frontModuleName}/${frontBusinessName}'
+## 特殊：树表专属逻辑
+#if ( $table.templateType == 2 )
+import { defaultProps, handleTree } from '@/utils/tree'
+#end
+## 特殊：主子表专属逻辑
+#if ( $table.templateType == 10 || $table.templateType == 12 )
+#foreach ($subSimpleClassName in $subSimpleClassNames)
+#set ($subSimpleClassName_strikeCase = $subSimpleClassName_strikeCases.get($foreach.index))
+import ${subSimpleClassName}Form from './${subSimpleClassName_strikeCase}-form.vue'
+#end
+#end
+
+defineOptions({ name: '${simpleClassName}Form' })
+const emit = defineEmits<{ success: [] }>()
+
+const message = useMessage()
+
+const dialogVisible = ref(false)
+const title = computed(() => `#[[${]]#formData.value.id ? '编辑' : '新增'}${table.classComment}`)
+const formLoading = ref(false)
+#if ($formArrayDefault)
+const formData = ref<Partial<${saveReqVOType}>>(buildDefaultData())
+#else
+const defaultData: Partial<${saveReqVOType}> = {
+#foreach ($column in $columns)
+    #if ($column.createOperation || $column.updateOperation)
+  $column.javaField: #vue3FormDefaultValue($column),
+    #end
+#end
+}
+const formData = ref<Partial<${saveReqVOType}>>({ ...defaultData })
+#end
+const formRules = reactive<FormRules>({
+#foreach ($column in $columns)
+    #if (($column.createOperation || $column.updateOperation) && !$column.nullable && !${column.primaryKey})## 创建或者更新操作 && 要求非空 && 非主键
+        #set($comment=$column.columnComment)
+        #if ($codegenHelper.isCollection($column))## 集合字段：使用 array 类型校验，避免空数组通过必填校验
+  $column.javaField: [{ required: true, type: 'array', message: '${comment}不能为空', trigger: 'change' }],
+        #else
+  $column.javaField: [{ required: true, message: '${comment}不能为空', trigger: #if($column.htmlType == 'select')'change'#else'blur'#end }],
+        #end
+    #end
+#end
+})
+const formRef = ref<FormInstance>()
+## 特殊：树表专属逻辑
+#if ( $table.templateType == 2 )
+const ${classNameVar}Tree = ref<Tree[]>([]) // 上级${table.classComment}的选项
+#end
+## 特殊：主子表专属逻辑
+#if ( $table.templateType == 10 || $table.templateType == 12 )
+#if ( $subTables && $subTables.size() > 0 )
+
+const subTabsName = ref('$subClassNameVars.get(0)') // 当前子表页签
+#foreach ($subClassNameVar in $subClassNameVars)
+#set ($subSimpleClassName = $subSimpleClassNames.get($foreach.index))
+const ${subClassNameVar}FormRef = ref<InstanceType<typeof ${subSimpleClassName}Form>>()
+#end
+#end
+#end
+#if ($formArrayDefault)
+
+/** 构建表单默认值，含数组字段，每次返回新对象 */
+function buildDefaultData(): Partial<${saveReqVOType}> {
+  return {
+#foreach ($column in $columns)
+    #if ($column.createOperation || $column.updateOperation)
+    $column.javaField: #vue3FormDefaultValue($column),
+    #end
+#end
+  }
+}
+#end
+
+/** 打开表单 */
+#if ( $table.templateType == 2 )## 树表：新增下级时预设上级编号
+async function open(id?: number, ${treeParentColumn.javaField}?: number) {
+#else
+async function open(id?: number) {
+#end
+  resetForm()
+  dialogVisible.value = true
+  if (id) {
+    formData.value.id = id
+    formLoading.value = true
+    try {
+## 特殊：主子表专属逻辑（主表和子表在同一个 loading 内加载完成后才能保存）
+#if ( ($table.templateType == 10 || $table.templateType == 12) && $subTables && $subTables.size() > 0 )
+      await nextTick()
+      const [data] = await Promise.all([
+        get${simpleClassName}(id),
+#foreach ($subClassNameVar in $subClassNameVars)
+        ${subClassNameVar}FormRef.value!.load(id)#if ($foreach.hasNext),#end
+#end
+      ])
+#else
+      const data = await get${simpleClassName}(id)
+#end
+      if (!data) {
+        message.warning('记录不存在或已删除')
+        dialogVisible.value = false
+        return
+      }
+      formData.value = data
+#foreach ($column in $codegenHelper.getCollectionFormColumns($columns))
+#if ($codegenHelper.isLongCollection($column))## Long 集合：转换为字符串，与字符串的字典值一致，避免精度丢失
+      formData.value.${column.javaField} = (formData.value.${column.javaField} ?? []).map(String) // 多选字段：历史数据可能为 null
+#else
+      formData.value.${column.javaField} = formData.value.${column.javaField} ?? [] // 多选字段：历史数据可能为 null
+#end
+#end
+    } catch (error) {
+      dialogVisible.value = false
+      throw error
+    } finally {
+      formLoading.value = false
+    }
+## 特殊：树表专属逻辑
+#if ( $table.templateType == 2 )
+  } else if (${treeParentColumn.javaField} !== undefined) {
+    // 新增下级时，预设上级${table.classComment}
+    formData.value.${treeParentColumn.javaField} = ${treeParentColumn.javaField}
+  }
+  await get${simpleClassName}Tree()
+#else
+  }
+#end
+}
+
+/** 提交表单 */
+async function submitForm() {
+  // 校验表单
+  const valid = await formRef.value?.validate(() => undefined)
+  if (!valid) {
+    return
+  }
+## 特殊：主子表专属逻辑
+#if ( $table.templateType == 10 || $table.templateType == 12 )
+#if ( $subTables && $subTables.size() > 0 )
+  #foreach ($subTable in $subTables)
+  #set ($index = $foreach.count - 1)
+  #set ($subClassNameVar = $subClassNameVars.get($index))
+  if (!(await ${subClassNameVar}FormRef.value?.validate())) {
+    subTabsName.value = '${subClassNameVar}'
+    return
+  }
+  #end
+#end
+#end
+  formLoading.value = true
+  try {
+    // 提交请求
+    const data = formData.value as ${saveReqVOType}
+## 特殊：主子表专属逻辑
+#if ( $table.templateType == 10 || $table.templateType == 12 )
+#if ( $subTables && $subTables.size() > 0 )
+  #foreach ($subTable in $subTables)
+  #set ($index = $foreach.count - 1)
+  #set ($subClassNameVar = $subClassNameVars.get($index))
+    data.${subClassNameVar}#if ( $subTable.subJoinMany)s#end = ${subClassNameVar}FormRef.value!.getData()
+  #end
+#end
+#end
+    if (data.id) {
+      await update${simpleClassName}(data)
+    } else {
+      await create${simpleClassName}(data)
+    }
+    message.success('操作成功')
+    dialogVisible.value = false
+    // 发送操作成功的事件
+    emit('success')
+  } finally {
+    formLoading.value = false
+  }
+}
+
+/** 重置表单 */
+function resetForm() {
+#if ($formArrayDefault)
+  formData.value = buildDefaultData()
+#else
+  formData.value = { ...defaultData }
+#end
+  formRef.value?.clearValidate()
+}
+## 特殊：树表专属逻辑
+#if ( $table.templateType == 2 )
+
+/** 加载${table.classComment}树 */
+async function get${simpleClassName}Tree() {
+  ${classNameVar}Tree.value = []
+  const data = await get${simpleClassName}List()
+  const root: Tree = { id: 0, name: '顶级${table.classComment}', children: [] }
+  root.children = handleTree(data, 'id', '${treeParentColumn.javaField}')
+  ${classNameVar}Tree.value.push(root)
+}
+#end
+
+/** 供父组件打开表单弹窗 */
+defineExpose({ open })
+</script>
+
 <template>
-  <Dialog :title="dialogTitle" v-model="dialogVisible">
-    <el-form
+  <Dialog :title="title" v-model="dialogVisible">
+    <ElForm
       ref="formRef"
       :model="formData"
       :rules="formRules"
@@ -16,17 +281,17 @@
         #set ($comment = $column.columnComment)
         #set ($dictMethod = "getDictOptions")## 计算使用哪个 dict 字典方法
         #if ($codegenHelper.isLongCollection($column))## Long 集合：使用字符串的字典值，避免超过 JS 安全整数后精度丢失
-            #set ($dictMethod = "getStrDictOptions")
+            #set ($dictMethod = "getStringDictOptions")
         #elseif ($javaType == "Integer" || $javaType == "Long" || $javaType == "Byte" || $javaType == "Short")
             #set ($dictMethod = "getIntDictOptions")
         #elseif ($javaType == "String")
-            #set ($dictMethod = "getStrDictOptions")
+            #set ($dictMethod = "getStringDictOptions")
         #elseif ($javaType == "Boolean")
             #set ($dictMethod = "getBoolDictOptions")
         #end
         #if ( $table.templateType == 2 && $column.id == $treeParentColumn.id )
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-tree-select
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElTreeSelect
           v-model="formData.${javaField}"
           :data="${classNameVar}Tree"
           #if ($treeNameColumn.javaField == "name")
@@ -38,282 +303,104 @@
           default-expand-all
           placeholder="请选择${comment}"
         />
-      </el-form-item>
+      </ElFormItem>
         #elseif ($column.htmlType == "input" && !$column.primaryKey)## 忽略主键，不用在表单里
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-input v-model="formData.${javaField}" placeholder="请输入${comment}" />
-      </el-form-item>
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElInput v-model="formData.${javaField}" placeholder="请输入${comment}" />
+      </ElFormItem>
         #elseif($column.htmlType == "imageUpload")## 图片上传
-      <el-form-item label="${comment}" prop="${javaField}">
-        <UploadImg v-model="formData.${javaField}" />
-      </el-form-item>
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ImageUpload v-model="formData.${javaField}" />
+      </ElFormItem>
         #elseif($column.htmlType == "fileUpload")## 文件上传
-      <el-form-item label="${comment}" prop="${javaField}">
-        <UploadFile v-model="formData.${javaField}" />
-      </el-form-item>
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <FileUpload v-model="formData.${javaField}" />
+      </ElFormItem>
         #elseif($column.htmlType == "editor")## 文本编辑器
-      <el-form-item label="${comment}" prop="${javaField}">
+      <ElFormItem label="${comment}" prop="${javaField}">
         <Editor v-model="formData.${javaField}" height="150px" />
-      </el-form-item>
+      </ElFormItem>
         #elseif($column.htmlType == "select")## 下拉框
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-select v-model="formData.${javaField}" placeholder="请选择${comment}">
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElSelect v-model="formData.${javaField}" placeholder="请选择${comment}">
                 #if ("" != $dictType)## 有数据字典
-          <el-option
+          <ElOption
             v-for="dict in $dictMethod(DICT_TYPE.$dictType.toUpperCase())"
             :key="#if ($column.javaType == 'Boolean')String(dict.value)#{else}dict.value#end"
             :label="dict.label"
             :value="dict.value"
           />
                 #else##没数据字典
-          <el-option label="请选择字典生成" value="" />
+          <ElOption label="请选择字典生成" value="" />
                 #end
-        </el-select>
-      </el-form-item>
+        </ElSelect>
+      </ElFormItem>
         #elseif($column.htmlType == "checkbox")## 多选框
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-checkbox-group v-model="formData.${javaField}">
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElCheckboxGroup v-model="formData.${javaField}">
                 #if ("" != $dictType)## 有数据字典
-          <el-checkbox
+          <ElCheckbox
             v-for="dict in $dictMethod(DICT_TYPE.$dictType.toUpperCase())"
             :key="#if ($column.javaType == 'Boolean')String(dict.value)#{else}dict.value#end"
             :label="dict.label"
             :value="dict.value"
           />
                 #else##没数据字典
-          <el-checkbox label="请选择字典生成" />
+          <ElCheckbox label="请选择字典生成" />
                 #end
-        </el-checkbox-group>
-      </el-form-item>
+        </ElCheckboxGroup>
+      </ElFormItem>
         #elseif($column.htmlType == "radio")## 单选框
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-radio-group v-model="formData.${javaField}">
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElRadioGroup v-model="formData.${javaField}">
                 #if ("" != $dictType)## 有数据字典
-          <el-radio
+          <ElRadio
             v-for="dict in $dictMethod(DICT_TYPE.$dictType.toUpperCase())"
             :key="#if ($column.javaType == 'Boolean')String(dict.value)#{else}dict.value#end"
             :value="dict.value"
           >
             {{ dict.label }}
-          </el-radio>
+          </ElRadio>
                 #else##没数据字典
-          <el-radio value="1">请选择字典生成</el-radio>
+          <ElRadio value="1">请选择字典生成</ElRadio>
                 #end
-        </el-radio-group>
-      </el-form-item>
+        </ElRadioGroup>
+      </ElFormItem>
         #elseif($column.htmlType == "datetime")## 时间框
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-date-picker
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElDatePicker
           v-model="formData.${javaField}"
           type="date"
           value-format="x"
           placeholder="选择${comment}"
         />
-      </el-form-item>
+      </ElFormItem>
         #elseif($column.htmlType == "textarea")## 文本框
-      <el-form-item label="${comment}" prop="${javaField}">
-        <el-input v-model="formData.${javaField}" type="textarea" placeholder="请输入${comment}" />
-      </el-form-item>
+      <ElFormItem label="${comment}" prop="${javaField}">
+        <ElInput v-model="formData.${javaField}" type="textarea" placeholder="请输入${comment}" />
+      </ElFormItem>
         #end
     #end
 #end
-    </el-form>
+    </ElForm>
 ## 特殊：主子表专属逻辑
 #if ( $table.templateType == 10 || $table.templateType == 12 )
     <!-- 子表的表单 -->
-    <el-tabs v-model="subTabsName">
+    <ElTabs v-model="subTabsName">
     #foreach ($subTable in $subTables)
       #set ($index = $foreach.count - 1)
       #set ($subClassNameVar = $subClassNameVars.get($index))
       #set ($subSimpleClassName = $subSimpleClassNames.get($index))
       #set ($subJoinColumn_strikeCase = $subJoinColumn_strikeCases.get($index))
-      <el-tab-pane label="${subTable.classComment}" name="$subClassNameVar">
-        <${subSimpleClassName}Form ref="${subClassNameVar}FormRef" :${subJoinColumn_strikeCase}="formData.id" />
-      </el-tab-pane>
+      <ElTabPane label="${subTable.classComment}" name="$subClassNameVar">
+        <${subSimpleClassName}Form ref="${subClassNameVar}FormRef" />
+      </ElTabPane>
     #end
-    </el-tabs>
+    </ElTabs>
 #end
     <template #footer>
-      <el-button @click="submitForm" type="primary" :disabled="formLoading">确 定</el-button>
-      <el-button @click="dialogVisible = false">取 消</el-button>
+      <ElButton @click="submitForm" type="primary" :disabled="formLoading">确 定</ElButton>
+      <ElButton @click="dialogVisible = false">取 消</ElButton>
     </template>
   </Dialog>
 </template>
-<script setup lang="ts">
-import { getIntDictOptions, getStrDictOptions, getBoolDictOptions, DICT_TYPE } from '@/utils/dict'
-import { ${simpleClassName}Api, ${simpleClassName} } from '@/api/${table.moduleName}/${table.businessName}'
-## 特殊：树表专属逻辑
-#if ( $table.templateType == 2 )
-import { defaultProps, handleTree } from '@/utils/tree'
-#end
-## 特殊：主子表专属逻辑
-#if ( $table.templateType == 10 || $table.templateType == 12 )
-#foreach ($subSimpleClassName in $subSimpleClassNames)
-import ${subSimpleClassName}Form from './components/${subSimpleClassName}Form.vue'
-#end
-#end
-
-/** ${table.classComment} 表单 */
-defineOptions({ name: '${simpleClassName}Form' })
-
-const { t } = useI18n() // 国际化
-const message = useMessage() // 消息弹窗
-
-const dialogVisible = ref(false) // 弹窗的是否展示
-const dialogTitle = ref('') // 弹窗的标题
-const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
-const formType = ref('') // 表单的类型：create - 新增；update - 修改
-const formData = ref({
-#foreach ($column in $columns)
-    #if ($column.createOperation || $column.updateOperation)
-      #if ($codegenHelper.isLongCollection($column))## Long 集合：元素使用字符串，需要声明类型，避免推断为 never[]
-  $column.javaField: [] as string[],
-      #elseif ($column.htmlType == "checkbox")
-  $column.javaField: [],
-      #elseif ($column.htmlType == "fileUpload")## UploadFile 的 modelValue 不允许 undefined，使用空字符串
-  $column.javaField: '',
-      #else
-  $column.javaField: undefined,
-      #end
-    #end
-#end
-})
-const formRules = reactive({
-#foreach ($column in $columns)
-    #if (($column.createOperation || $column.updateOperation) && !$column.nullable && !${column.primaryKey})## 创建或者更新操作 && 要求非空 && 非主键
-        #set($comment=$column.columnComment)
-        #if ($codegenHelper.isCollection($column))## 集合字段：使用 array 类型校验，避免空数组通过必填校验
-  $column.javaField: [{ required: true, type: 'array', message: '${comment}不能为空', trigger: 'change' }],
-        #else
-  $column.javaField: [{ required: true, message: '${comment}不能为空', trigger: #if($column.htmlType == 'select')'change'#else'blur'#end }],
-        #end
-    #end
-#end
-})
-const formRef = ref() // 表单 Ref
-## 特殊：树表专属逻辑
-#if ( $table.templateType == 2 )
-const ${classNameVar}Tree = ref() // 树形结构
-#end
-## 特殊：主子表专属逻辑
-#if ( $table.templateType == 10 || $table.templateType == 12 )
-#if ( $subTables && $subTables.size() > 0 )
-
-/** 子表的表单 */
-const subTabsName = ref('$subClassNameVars.get(0)')
-#foreach ($subClassNameVar in $subClassNameVars)
-const ${subClassNameVar}FormRef = ref()
-#end
-#end
-#end
-
-/** 打开弹窗 */
-const open = async (type: string, id?: number) => {
-  dialogVisible.value = true
-  dialogTitle.value = t('action.' + type)
-  formType.value = type
-  resetForm()
-  // 修改时，设置数据
-  if (id) {
-    formLoading.value = true
-    try {
-      formData.value = await ${simpleClassName}Api.get${simpleClassName}(id)
-#foreach ($column in $codegenHelper.getCollectionFormColumns($columns))
-#if ($codegenHelper.isLongCollection($column))## Long 集合：转换为字符串，与字符串的字典值一致，避免精度丢失
-      formData.value.${column.javaField} = (formData.value.${column.javaField} ?? []).map(String) // 多选字段：历史数据可能为 null
-#else
-      formData.value.${column.javaField} = formData.value.${column.javaField} ?? [] // 多选字段：历史数据可能为 null
-#end
-#end
-    } finally {
-      formLoading.value = false
-    }
-  }
-## 特殊：树表专属逻辑
-#if ( $table.templateType == 2 )
-  await get${simpleClassName}Tree()
-#end
-}
-defineExpose({ open }) // 提供 open 方法，用于打开弹窗
-
-/** 提交表单 */
-const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
-const submitForm = async () => {
-  // 校验表单
-  await formRef.value.validate()
-## 特殊：主子表专属逻辑
-#if ( $table.templateType == 10 || $table.templateType == 12 )
-#if ( $subTables && $subTables.size() > 0 )
-  // 校验子表单
-  #foreach ($subTable in $subTables)
-  #set ($index = $foreach.count - 1)
-  #set ($subClassNameVar = $subClassNameVars.get($index))
-  try {
-    await ${subClassNameVar}FormRef.value.validate()
-  } catch (e) {
-    subTabsName.value = '${subClassNameVar}'
-    return
-  }
-  #end
-#end
-#end
-  // 提交请求
-  formLoading.value = true
-  try {
-    const data = formData.value as unknown as ${simpleClassName}
-## 特殊：主子表专属逻辑
-#if ( $table.templateType == 10 || $table.templateType == 12 )
-#if ( $subTables && $subTables.size() > 0 )
-    // 拼接子表的数据
-  #foreach ($subTable in $subTables)
-  #set ($index = $foreach.count - 1)
-  #set ($subClassNameVar = $subClassNameVars.get($index))
-    data.${subClassNameVar}#if ( $subTable.subJoinMany)s#end = ${subClassNameVar}FormRef.value.getData()
-  #end
-#end
-#end
-    if (formType.value === 'create') {
-      await ${simpleClassName}Api.create${simpleClassName}(data)
-      message.success(t('common.createSuccess'))
-    } else {
-      await ${simpleClassName}Api.update${simpleClassName}(data)
-      message.success(t('common.updateSuccess'))
-    }
-    dialogVisible.value = false
-    // 发送操作成功的事件
-    emit('success')
-  } finally {
-    formLoading.value = false
-  }
-}
-
-/** 重置表单 */
-const resetForm = () => {
-  formData.value = {
-#foreach ($column in $columns)
-  #if ($column.createOperation || $column.updateOperation)
-      #if ($column.htmlType == "checkbox")
-    $column.javaField: [],
-      #elseif ($column.htmlType == "fileUpload")## UploadFile 的 modelValue 不允许 undefined，使用空字符串
-    $column.javaField: '',
-      #else
-    $column.javaField: undefined,
-      #end
-  #end
-#end
-  }
-  formRef.value?.resetFields()
-}
-## 特殊：树表专属逻辑
-#if ( $table.templateType == 2 )
-
-/** 获得${table.classComment}树 */
-const get${simpleClassName}Tree = async () => {
-  ${classNameVar}Tree.value = []
-  const data = await ${simpleClassName}Api.get${simpleClassName}List()
-  const root: Tree = { id: 0, name: '顶级${table.classComment}', children: [] }
-  root.children = handleTree(data, 'id', '${treeParentColumn.javaField}')
-  ${classNameVar}Tree.value.push(root)
-}
-#end
-</script>
