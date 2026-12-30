@@ -29,7 +29,7 @@ import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionU
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
 
 /**
- * 邮箱发送 Service 实现类
+ * 邮件发送 Service 实现类
  *
  * @author wangjingyi
  * @since 2022-03-21
@@ -43,14 +43,13 @@ public class MailSendServiceImpl implements MailSendService {
     private AdminUserService adminUserService;
     @Resource
     private MemberService memberService;
-
     @Resource
     private MailAccountService mailAccountService;
     @Resource
     private MailTemplateService mailTemplateService;
-
     @Resource
     private MailLogService mailLogService;
+
     @Resource
     private MailProducer mailProducer;
 
@@ -87,13 +86,13 @@ public class MailSendServiceImpl implements MailSendService {
             throw exception(MAIL_SEND_MAIL_NOT_EXISTS);
         }
 
-        // 创建发送日志。如果模板被禁用，则不发送短信，只记录日志
-        Boolean isSend = CommonStatusEnum.ENABLE.getStatus().equals(template.getStatus());
+        // 3. 创建发送日志。如果模板被禁用，则不发送邮件，只记录日志
+        Boolean isSend = CommonStatusEnum.isEnable(template.getStatus());
         String title = formatMailTitle(template.getTitle(), templateParams);
         String content = mailTemplateService.formatMailTemplateContent(template.getContent(), templateParams);
         Long sendLogId = mailLogService.createMailLog(userId, userType, toMailSet, ccMailSet, bccMailSet,
                 account, template, content, templateParams, isSend);
-        // 发送 MQ 消息，异步执行发送短信
+        // 4. 模板启用时，发送 MQ 消息，异步发送邮件
         if (isSend) {
             mailProducer.sendMailSendMessage(sendLogId, toMailSet, ccMailSet, bccMailSet,
                     account.getId(), template.getNickname(), title, content, attachments);
@@ -125,6 +124,11 @@ public class MailSendServiceImpl implements MailSendService {
                 .replace("&nbsp;", " ");
     }
 
+    /**
+     * 按用户类型获得用户的邮箱：后台用户读用户表，会员读会员模块
+     *
+     * 用户编号或类型为空、用户不存在、类型不支持时返回 null，由调用方与显式传入的收件人合并
+     */
     private String getUserMail(Long userId, Integer userType) {
         if (userId == null || userType == null) {
             return null;
@@ -145,7 +149,7 @@ public class MailSendServiceImpl implements MailSendService {
     public void doSendMail(MailSendMessage message) {
         // 1. 创建发送账号
         MailAccountDO account = validateMailAccount(message.getAccountId());
-        MailAccount mailAccount  = buildMailAccount(account, message.getNickname());
+        MailAccount mailAccount = buildMailAccount(account, message.getNickname());
         // 2. 发送邮件
         try {
             String messageId = MailUtil.send(mailAccount, message.getToMails(), message.getCcMails(), message.getBccMails(),
@@ -158,6 +162,9 @@ public class MailSendServiceImpl implements MailSendService {
         }
     }
 
+    /**
+     * 组装发送用的 SMTP 账号；有发件人昵称时，发件人写成「昵称 &lt;邮箱&gt;」
+     */
     private MailAccount buildMailAccount(MailAccountDO account, String nickname) {
         String from = StrUtil.isNotEmpty(nickname) ? nickname + " <" + account.getMail() + ">" : account.getMail();
         return new MailAccount().setFrom(from).setAuth(true)
@@ -167,6 +174,12 @@ public class MailSendServiceImpl implements MailSendService {
                 .setTimeout(account.getTimeout());
     }
 
+    /**
+     * 校验邮件模版存在，并返回该模版
+     *
+     * @param templateCode 模版编码
+     * @return 邮件模版
+     */
     @VisibleForTesting
     MailTemplateDO validateMailTemplate(String templateCode) {
         // 获得邮件模板。考虑到效率，从缓存中获取
@@ -178,6 +191,12 @@ public class MailSendServiceImpl implements MailSendService {
         return template;
     }
 
+    /**
+     * 校验邮箱账号存在，并返回该账号
+     *
+     * @param accountId 邮箱账号编号
+     * @return 邮箱账号
+     */
     @VisibleForTesting
     MailAccountDO validateMailAccount(Long accountId) {
         // 获得邮箱账号。考虑到效率，从缓存中获取
@@ -192,7 +211,7 @@ public class MailSendServiceImpl implements MailSendService {
     /**
      * 校验邮件参数是否缺失
      *
-     * @param template 邮箱模板
+     * @param template 邮件模版
      * @param templateParams 参数列表
      */
     @VisibleForTesting

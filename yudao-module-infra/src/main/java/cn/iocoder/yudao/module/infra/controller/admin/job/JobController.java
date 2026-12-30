@@ -19,7 +19,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.quartz.SchedulerException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -42,7 +49,7 @@ public class JobController {
     private JobService jobService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建定时任务")
+    @Operation(summary = "新增定时任务")
     @PreAuthorize("@ss.hasPermission('infra:job:create')")
     public CommonResult<Long> createJob(@Valid @RequestBody JobSaveReqVO createReqVO)
             throws SchedulerException {
@@ -109,7 +116,7 @@ public class JobController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得定时任务")
+    @Operation(summary = "查询定时任务")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('infra:job:query')")
     public CommonResult<JobRespVO> getJob(@RequestParam("id") Long id) {
@@ -118,7 +125,7 @@ public class JobController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得定时任务分页")
+    @Operation(summary = "查询定时任务分页")
     @PreAuthorize("@ss.hasPermission('infra:job:query')")
     public CommonResult<PageResult<JobRespVO>> getJobPage(@Valid JobPageReqVO pageVO) {
         PageResult<JobDO> pageResult = jobService.getJobPage(pageVO);
@@ -138,8 +145,8 @@ public class JobController {
                 BeanUtils.toBean(list, JobRespVO.class));
     }
 
-    @GetMapping("/get_next_times")
-    @Operation(summary = "获得定时任务的下 n 次执行时间")
+    @GetMapping("/get-next-times")
+    @Operation(summary = "查询定时任务的下 n 次执行时间")
     @Parameters({
             @Parameter(name = "id", description = "编号", required = true, example = "1024"),
             @Parameter(name = "count", description = "数量", example = "5")

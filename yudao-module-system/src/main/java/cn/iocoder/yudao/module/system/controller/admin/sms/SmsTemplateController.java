@@ -1,7 +1,6 @@
 package cn.iocoder.yudao.module.system.controller.admin.sms;
 
 import cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog;
-import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageParam;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -19,7 +18,15 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -33,6 +40,7 @@ import static cn.iocoder.yudao.framework.common.pojo.CommonResult.success;
 @Tag(name = "管理后台 - 短信模板")
 @RestController
 @RequestMapping("/system/sms-template")
+@Validated
 public class SmsTemplateController {
 
     @Resource
@@ -41,7 +49,7 @@ public class SmsTemplateController {
     private SmsSendService smsSendService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建短信模板")
+    @Operation(summary = "新增短信模板")
     @PreAuthorize("@ss.hasPermission('system:sms-template:create')")
     public CommonResult<Long> createSmsTemplate(@Valid @RequestBody SmsTemplateSaveReqVO createReqVO) {
         return success(smsTemplateService.createSmsTemplate(createReqVO));
@@ -74,7 +82,7 @@ public class SmsTemplateController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得短信模板")
+    @Operation(summary = "查询短信模板")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('system:sms-template:query')")
     public CommonResult<SmsTemplateRespVO> getSmsTemplate(@RequestParam("id") Long id) {
@@ -83,18 +91,17 @@ public class SmsTemplateController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得短信模板分页")
+    @Operation(summary = "查询短信模板分页")
     @PreAuthorize("@ss.hasPermission('system:sms-template:query')")
     public CommonResult<PageResult<SmsTemplateRespVO>> getSmsTemplatePage(@Valid SmsTemplatePageReqVO pageVO) {
         PageResult<SmsTemplateDO> pageResult = smsTemplateService.getSmsTemplatePage(pageVO);
         return success(BeanUtils.toBean(pageResult, SmsTemplateRespVO.class));
     }
 
-    @GetMapping({"/list-all-simple", "/simple-list"})
-    @Operation(summary = "获得短信模板精简列表", description = "只包含被开启的短信模板，主要用于前端的下拉选项")
+    @GetMapping("/simple-list")
+    @Operation(summary = "查询短信模板精简列表", description = "包含启用和停用的短信模板，主要用于前端的下拉选项")
     public CommonResult<List<SmsTemplateSimpleRespVO>> getSimpleSmsTemplateList() {
-        List<SmsTemplateDO> list = smsTemplateService.getSmsTemplateListByStatus(
-                CommonStatusEnum.ENABLE.getStatus());
+        List<SmsTemplateDO> list = smsTemplateService.getSmsTemplateListByStatus(null);
         return success(BeanUtils.toBean(list, SmsTemplateSimpleRespVO.class));
     }
 

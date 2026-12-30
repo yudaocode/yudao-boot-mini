@@ -16,7 +16,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
@@ -37,7 +44,7 @@ public class Demo01ContactController {
     private Demo01ContactService demo01ContactService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建示例联系人")
+    @Operation(summary = "新增示例联系人")
     @PreAuthorize("@ss.hasPermission('infra:demo01-contact:create')")
     public CommonResult<Long> createDemo01Contact(@Valid @RequestBody Demo01ContactSaveReqVO createReqVO) {
         return success(demo01ContactService.createDemo01Contact(createReqVO));
@@ -64,13 +71,13 @@ public class Demo01ContactController {
     @Parameter(name = "ids", description = "编号", required = true)
     @Operation(summary = "批量删除示例联系人")
     @PreAuthorize("@ss.hasPermission('infra:demo01-contact:delete')")
-    public CommonResult<Boolean> deleteDemo0iContactList(@RequestParam("ids") List<Long> ids) {
-        demo01ContactService.deleteDemo0iContactList(ids);
+    public CommonResult<Boolean> deleteDemo01ContactList(@RequestParam("ids") List<Long> ids) {
+        demo01ContactService.deleteDemo01ContactList(ids);
         return success(true);
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得示例联系人")
+    @Operation(summary = "查询示例联系人")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('infra:demo01-contact:query')")
     public CommonResult<Demo01ContactRespVO> getDemo01Contact(@RequestParam("id") Long id) {
@@ -79,7 +86,7 @@ public class Demo01ContactController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得示例联系人分页")
+    @Operation(summary = "查询示例联系人分页")
     @PreAuthorize("@ss.hasPermission('infra:demo01-contact:query')")
     public CommonResult<PageResult<Demo01ContactRespVO>> getDemo01ContactPage(@Valid Demo01ContactPageReqVO pageReqVO) {
         PageResult<Demo01ContactDO> pageResult = demo01ContactService.getDemo01ContactPage(pageReqVO);

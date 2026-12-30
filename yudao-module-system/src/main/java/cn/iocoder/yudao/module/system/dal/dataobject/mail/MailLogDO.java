@@ -9,7 +9,10 @@ import com.baomidou.mybatisplus.annotation.KeySequence;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -26,8 +29,6 @@ import java.util.Map;
 @TableName(value = "system_mail_log", autoResultMap = true)
 @KeySequence("system_mail_log_seq") // 用于 Oracle、PostgreSQL、Kingbase、DB2、H2 数据库的主键自增。如果是 MySQL 等数据库，可不写。
 @Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -40,7 +41,7 @@ public class MailLogDO extends BaseDO implements Serializable {
     private Long id;
 
     /**
-     * 用户编码
+     * 用户编号
      */
     private Long userId;
     /**
@@ -56,7 +57,7 @@ public class MailLogDO extends BaseDO implements Serializable {
     @TableField(typeHandler = StringListTypeHandler.class)
     private List<String> toMails;
     /**
-     * 接收邮箱地址
+     * 抄送邮箱地址
      */
     @TableField(typeHandler = StringListTypeHandler.class)
     private List<String> ccMails;

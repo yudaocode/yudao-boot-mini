@@ -1,5 +1,6 @@
 package cn.iocoder.yudao.module.system.service.dict;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.date.LocalDateTimeUtils;
@@ -9,9 +10,11 @@ import cn.iocoder.yudao.module.system.controller.admin.dict.vo.type.DictTypeSave
 import cn.iocoder.yudao.module.system.dal.dataobject.dict.DictTypeDO;
 import cn.iocoder.yudao.module.system.dal.mysql.dict.DictTypeMapper;
 import com.google.common.annotations.VisibleForTesting;
-import org.springframework.stereotype.Service;
-
 import javax.annotation.Resource;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,13 +27,15 @@ import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
  * @author 芋道源码
  */
 @Service
+@Validated
 public class DictTypeServiceImpl implements DictTypeService {
 
     @Resource
-    private DictDataService dictDataService;
+    private DictTypeMapper dictTypeMapper;
 
     @Resource
-    private DictTypeMapper dictTypeMapper;
+    @Lazy // 延迟，避免循环依赖报错
+    private DictDataService dictDataService;
 
     @Override
     public PageResult<DictTypeDO> getDictTypePage(DictTypePageReqVO pageReqVO) {
@@ -43,18 +48,18 @@ public class DictTypeServiceImpl implements DictTypeService {
     }
 
     @Override
-    public DictTypeDO getDictType(String type) {
+    public DictTypeDO getDictTypeByType(String type) {
         return dictTypeMapper.selectByType(type);
     }
 
     @Override
     public Long createDictType(DictTypeSaveReqVO createReqVO) {
-        // 校验字典类型的名字的唯一性
+        // 1.1 校验字典类型的名字的唯一性
         validateDictTypeNameUnique(null, createReqVO.getName());
-        // 校验字典类型的类型的唯一性
+        // 1.2 校验字典类型的类型的唯一性
         validateDictTypeUnique(null, createReqVO.getType());
 
-        // 插入字典类型
+        // 2. 插入字典类型
         DictTypeDO dictType = BeanUtils.toBean(createReqVO, DictTypeDO.class);
         dictType.setDeletedTime(LocalDateTimeUtils.EMPTY); // 唯一索引，避免 null 值
         dictTypeMapper.insert(dictType);
@@ -63,28 +68,29 @@ public class DictTypeServiceImpl implements DictTypeService {
 
     @Override
     public void updateDictType(DictTypeSaveReqVO updateReqVO) {
-        // 校验自己存在
+        // 1.1 校验自己存在
         validateDictTypeExists(updateReqVO.getId());
-        // 校验字典类型的名字的唯一性
+        // 1.2 校验字典类型的名字的唯一性
         validateDictTypeNameUnique(updateReqVO.getId(), updateReqVO.getName());
-        // 校验字典类型的类型的唯一性
+        // 1.3 校验字典类型的类型的唯一性
         validateDictTypeUnique(updateReqVO.getId(), updateReqVO.getType());
 
-        // 更新字典类型
+        // 2. 更新字典类型
         DictTypeDO updateObj = BeanUtils.toBean(updateReqVO, DictTypeDO.class);
         dictTypeMapper.updateById(updateObj);
     }
 
     @Override
     public void deleteDictType(Long id) {
-        // 校验是否存在
+        // 1.1 校验是否存在
         DictTypeDO dictType = validateDictTypeExists(id);
-        // 校验是否有字典数据
+        // 1.2 校验是否有字典数据
         if (dictDataService.getDictDataCountByDictType(dictType.getType()) > 0) {
             throw exception(DICT_TYPE_HAS_CHILDREN);
         }
-        // 删除字典类型
-        dictTypeMapper.updateToDelete(id, LocalDateTime.now());
+
+        // 2. 删除字典类型
+        dictTypeMapper.deleteByIdWithDeletedTime(id, LocalDateTime.now());
     }
 
     @Override
@@ -99,7 +105,7 @@ public class DictTypeServiceImpl implements DictTypeService {
 
         // 2. 批量删除字典类型
         LocalDateTime now = LocalDateTime.now();
-        ids.forEach(id -> dictTypeMapper.updateToDelete(id, now));
+        ids.forEach(id -> dictTypeMapper.deleteByIdWithDeletedTime(id, now));
     }
 
     @Override
@@ -107,6 +113,12 @@ public class DictTypeServiceImpl implements DictTypeService {
         return dictTypeMapper.selectList();
     }
 
+    /**
+     * 校验字典类型名称的唯一性
+     *
+     * @param id   字典类型编号，为空表示新增
+     * @param name 字典类型名称
+     */
     @VisibleForTesting
     void validateDictTypeNameUnique(Long id, String name) {
         DictTypeDO dictType = dictTypeMapper.selectByName(name);
@@ -117,11 +129,17 @@ public class DictTypeServiceImpl implements DictTypeService {
         if (id == null) {
             throw exception(DICT_TYPE_NAME_DUPLICATE);
         }
-        if (!dictType.getId().equals(id)) {
+        if (ObjUtil.notEqual(dictType.getId(), id)) {
             throw exception(DICT_TYPE_NAME_DUPLICATE);
         }
     }
 
+    /**
+     * 校验字典类型 type 的唯一性，type 为空时跳过
+     *
+     * @param id   字典类型编号，为空表示新增
+     * @param type 字典类型
+     */
     @VisibleForTesting
     void validateDictTypeUnique(Long id, String type) {
         if (StrUtil.isEmpty(type)) {
@@ -135,11 +153,17 @@ public class DictTypeServiceImpl implements DictTypeService {
         if (id == null) {
             throw exception(DICT_TYPE_TYPE_DUPLICATE);
         }
-        if (!dictType.getId().equals(id)) {
+        if (ObjUtil.notEqual(dictType.getId(), id)) {
             throw exception(DICT_TYPE_TYPE_DUPLICATE);
         }
     }
 
+    /**
+     * 校验字典类型存在，编号为空时跳过
+     *
+     * @param id 字典类型编号
+     * @return 字典类型；编号为空时返回 null
+     */
     @VisibleForTesting
     DictTypeDO validateDictTypeExists(Long id) {
         if (id == null) {

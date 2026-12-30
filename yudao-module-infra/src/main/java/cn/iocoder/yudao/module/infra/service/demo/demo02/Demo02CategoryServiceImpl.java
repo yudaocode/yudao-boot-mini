@@ -1,16 +1,17 @@
 package cn.iocoder.yudao.module.infra.service.demo.demo02;
 
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo02.vo.Demo02CategoryListReqVO;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo02.vo.Demo02CategorySaveReqVO;
 import cn.iocoder.yudao.module.infra.dal.dataobject.demo.demo02.Demo02CategoryDO;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo02.Demo02CategoryMapper;
 import javax.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.infra.enums.ErrorCodeConstants.*;
@@ -67,18 +68,20 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
         demo02CategoryMapper.deleteById(id);
     }
 
-    private void validateDemo02CategoryExists(Long id) {
+    @VisibleForTesting
+    void validateDemo02CategoryExists(Long id) {
         if (demo02CategoryMapper.selectById(id) == null) {
             throw exception(DEMO02_CATEGORY_NOT_EXISTS);
         }
     }
 
-    private void validateParentDemo02Category(Long id, Long parentId) {
+    @VisibleForTesting
+    void validateParentDemo02Category(Long id, Long parentId) {
         if (parentId == null || Demo02CategoryDO.PARENT_ID_ROOT.equals(parentId)) {
             return;
         }
         // 1. 不能设置自己为父示例分类
-        if (Objects.equals(id, parentId)) {
+        if (ObjUtil.equals(id, parentId)) {
             throw exception(DEMO02_CATEGORY_PARENT_ERROR);
         }
         // 2. 父示例分类不存在
@@ -93,7 +96,7 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
         for (int i = 0; i < Short.MAX_VALUE; i++) {
             // 3.1 校验环路
             parentId = parentDemo02Category.getParentId();
-            if (Objects.equals(id, parentId)) {
+            if (ObjUtil.equals(id, parentId)) {
                 throw exception(DEMO02_CATEGORY_PARENT_IS_CHILD);
             }
             // 3.2 继续递归下一级父示例分类
@@ -107,7 +110,8 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
         }
     }
 
-    private void validateDemo02CategoryNameUnique(Long id, Long parentId, String name) {
+    @VisibleForTesting
+    void validateDemo02CategoryNameUnique(Long id, Long parentId, String name) {
         Demo02CategoryDO demo02Category = demo02CategoryMapper.selectByParentIdAndName(parentId, name);
         if (demo02Category == null) {
             return;
@@ -116,7 +120,7 @@ public class Demo02CategoryServiceImpl implements Demo02CategoryService {
         if (id == null) {
             throw exception(DEMO02_CATEGORY_NAME_DUPLICATE);
         }
-        if (!Objects.equals(demo02Category.getId(), id)) {
+        if (ObjUtil.notEqual(demo02Category.getId(), id)) {
             throw exception(DEMO02_CATEGORY_NAME_DUPLICATE);
         }
     }

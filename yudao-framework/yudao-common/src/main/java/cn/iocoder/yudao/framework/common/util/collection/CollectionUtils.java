@@ -9,8 +9,26 @@ import cn.iocoder.yudao.framework.common.util.number.NumberUtils;
 import com.google.common.collect.ImmutableMap;
 
 import java.math.BigDecimal;
-import java.util.*;
-import java.util.function.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -115,9 +133,10 @@ public class CollectionUtils {
     }
 
     public static <T, U> PageResult<U> convertPage(PageResult<T> from, Function<T, U> func) {
-        if (ArrayUtil.isEmpty(from)) {
-            return new PageResult<>(from.getTotal());
+        if (from == null) {
+            return null;
         }
+        // 列表为空时 convertList 返回空列表，total 照常保留
         return new PageResult<>(convertList(from.getList(), func), from.getTotal());
     }
 
@@ -337,7 +356,7 @@ public class CollectionUtils {
     }
 
     public static <T> T getFirst(List<T> from) {
-        return !CollectionUtil.isEmpty(from) ? from.get(0) : null;
+        return CollUtil.isNotEmpty(from) ? from.get(0) : null;
     }
 
     public static <T> T findFirst(Collection<T> from, Predicate<T> predicate) {
@@ -423,6 +442,17 @@ public class CollectionUtils {
         return dfs(node, graph, new HashSet<>(), new HashSet<>());
     }
 
+    /**
+     * 深度优先遍历，判断从 node 出发能否回到当前递归路径上的节点，即是否存在环
+     *
+     * 先查 inStack 再查 visited：当前路径上的节点同时也在 visited 中，再次遇到要判为环，而不是跳过
+     *
+     * @param node    当前节点
+     * @param graph   邻接表，没有出边的节点可以不在 Map 中
+     * @param visited 已标记访问的节点，包含当前递归路径上的节点；不在 inStack 中的再次遇到时直接跳过
+     * @param inStack 当前递归路径上的节点，再次遇到说明存在环
+     * @return 是否存在环
+     */
     private static boolean dfs(Long node, Map<Long, Set<Long>> graph, Set<Long> visited, Set<Long> inStack) {
         if (inStack.contains(node)) {
             return true;

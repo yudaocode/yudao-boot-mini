@@ -10,7 +10,6 @@ import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
 import java.util.Map;
-import java.util.Objects;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.module.system.enums.ErrorCodeConstants.*;
@@ -27,7 +26,6 @@ public class NotifySendServiceImpl implements NotifySendService {
 
     @Resource
     private NotifyTemplateService notifyTemplateService;
-
     @Resource
     private NotifyMessageService notifyMessageService;
 
@@ -43,20 +41,26 @@ public class NotifySendServiceImpl implements NotifySendService {
 
     @Override
     public Long sendSingleNotify(Long userId, Integer userType, String templateCode, Map<String, Object> templateParams) {
-        // 校验模版
+        // 1.1 校验模版
         NotifyTemplateDO template = validateNotifyTemplate(templateCode);
-        if (Objects.equals(template.getStatus(), CommonStatusEnum.DISABLE.getStatus())) {
-            log.info("[sendSingleNotify][模版({})已经关闭，无法给用户({}/{})发送]", templateCode, userId, userType);
+        if (CommonStatusEnum.isDisable(template.getStatus())) {
+            log.info("[sendSingleNotify][模版({}) 已经关闭，无法给用户 userId({}) userType({}) 发送]", templateCode, userId, userType);
             return null;
         }
-        // 校验参数
+        // 1.2 校验参数
         validateTemplateParams(template, templateParams);
 
-        // 发送站内信
+        // 2. 发送站内信
         String content = notifyTemplateService.formatNotifyTemplateContent(template.getContent(), templateParams);
         return notifyMessageService.createNotifyMessage(userId, userType, template, content, templateParams);
     }
 
+    /**
+     * 校验站内信模版存在，并返回该模版
+     *
+     * @param templateCode 模版编码
+     * @return 站内信模版
+     */
     @VisibleForTesting
     public NotifyTemplateDO validateNotifyTemplate(String templateCode) {
         // 获得站内信模板。考虑到效率，从缓存中获取
@@ -69,9 +73,9 @@ public class NotifySendServiceImpl implements NotifySendService {
     }
 
     /**
-     * 校验站内信模版参数是否确实
+     * 校验站内信模版参数是否缺失
      *
-     * @param template 邮箱模板
+     * @param template 站内信模版
      * @param templateParams 参数列表
      */
     @VisibleForTesting

@@ -1,5 +1,7 @@
 package cn.iocoder.yudao.module.system.controller.admin.mail.vo.template;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -17,7 +19,7 @@ public class MailTemplateSaveReqVO {
     @NotNull(message = "名称不能为空")
     private String name;
 
-    @Schema(description = "模版编号", requiredMode = Schema.RequiredMode.REQUIRED, example = "test")
+    @Schema(description = "模版编码", requiredMode = Schema.RequiredMode.REQUIRED, example = "test")
     @NotNull(message = "模版编号不能为空")
     private String code;
 
@@ -38,6 +40,7 @@ public class MailTemplateSaveReqVO {
 
     @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "状态不能为空")
+    @InEnum(value = CommonStatusEnum.class, message = "状态必须是 {value}")
     private Integer status;
 
     @Schema(description = "备注", example = "奥特曼")

@@ -21,7 +21,12 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.lang.annotation.Annotation;
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -109,6 +114,9 @@ public class Knife4jOpenApiCustomizer extends com.github.xiaoymin.knife4j.spring
         }
     }
 
+    /**
+     * 获取 Controller 的 {@link Tag} 注解：优先取类上的，没有时取第一个声明了该注解的接口上的
+     */
     private Tag getTag(Class<?> clazz) {
         // 从类上获取
         Tag tag = clazz.getAnnotation(Tag.class);
@@ -128,6 +136,9 @@ public class Knife4jOpenApiCustomizer extends com.github.xiaoymin.knife4j.spring
         return tag;
     }
 
+    /**
+     * 扫描包下带指定注解的类；类加载失败时跳过该类
+     */
     private Set<Class<?>> scanPackageByAnnotation(String packageName, final Class<? extends Annotation> annotationClass) {
         ClassPathScanningCandidateComponentProvider scanner =
                 new ClassPathScanningCandidateComponentProvider(false);

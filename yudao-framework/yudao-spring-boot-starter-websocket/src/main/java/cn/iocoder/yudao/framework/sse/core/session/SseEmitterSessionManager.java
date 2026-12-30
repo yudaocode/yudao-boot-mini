@@ -118,7 +118,7 @@ public class SseEmitterSessionManager {
         if (StrUtil.isEmpty(clientId)) {
             return null;
         }
-        return CollUtil.findOne(connections, connection -> ObjUtil.equal(connection.getClientId(), clientId));
+        return CollUtil.findOne(connections, connection -> ObjUtil.equals(connection.getClientId(), clientId));
     }
 
     /**
@@ -217,7 +217,7 @@ public class SseEmitterSessionManager {
         List<SseConnection> list = new ArrayList<>(connections.values());
         list.forEach(connection -> close(connection, SseCloseReasonEnum.SHUTDOWN));
         if (CollUtil.isNotEmpty(list)) {
-            log.info("[shutdown][已关闭 {} 个 SSE 连接]", list.size());
+            log.info("[shutdown][已关闭 SSE 连接数量({})]", list.size());
         }
     }
 

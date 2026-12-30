@@ -9,6 +9,11 @@ import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;
 
+/**
+ * 站内信模版 Mapper
+ *
+ * @author 芋道源码
+ */
 @Mapper
 public interface NotifyTemplateMapper extends BaseMapperX<NotifyTemplateDO> {
 
@@ -26,7 +31,8 @@ public interface NotifyTemplateMapper extends BaseMapperX<NotifyTemplateDO> {
     }
 
     default List<NotifyTemplateDO> selectListByStatus(Integer status) {
-        return selectList(NotifyTemplateDO::getStatus, status);
+        return selectList(new LambdaQueryWrapperX<NotifyTemplateDO>()
+                .eqIfPresent(NotifyTemplateDO::getStatus, status));
     }
 
 }

@@ -1,6 +1,7 @@
 package cn.iocoder.yudao.module.infra.framework.file.core.utils;
 
 import cn.hutool.core.io.IoUtil;
+import com.google.common.io.ByteStreams;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.StrUtil;
 import cn.iocoder.yudao.framework.common.util.http.HttpUtils;
@@ -14,6 +15,7 @@ import org.apache.tika.mime.MimeTypeException;
 import org.apache.tika.mime.MimeTypes;
 
 import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -79,9 +81,29 @@ public class FileTypeUtils {
         // 注意：读取、重置失败时直接抛出，不能按文件名兜底，否则后续输出的内容会缺失头部
         byte[] head;
         try (InputStream lookahead = new LookaheadInputStream(data, DETECT_LIMIT)) {
-            head = IoUtil.readBytes(lookahead, DETECT_LIMIT);
+            head = readHead(lookahead);
         }
         return detectContent(head, name);
+    }
+
+    /**
+     * 读取文件头部，最多 {@link #DETECT_LIMIT} 字节
+     *
+     * 不使用 Hutool 的 IoUtil.readBytes：它会把 IOException 包装成 IORuntimeException，调用方拿不到原异常
+     *
+     * @param in 文件流
+     * @return 文件头部
+     */
+    private static byte[] readHead(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[IoUtil.DEFAULT_BUFFER_SIZE];
+        int remaining = DETECT_LIMIT;
+        int count;
+        while (remaining > 0 && (count = in.read(buffer, 0, Math.min(buffer.length, remaining))) != -1) {
+            out.write(buffer, 0, count);
+            remaining -= count;
+        }
+        return out.toByteArray();
     }
 
     private static String detectContent(byte[] data, String name) {
@@ -205,11 +227,31 @@ public class FileTypeUtils {
         IoUtil.copy(input, response.getOutputStream());
     }
 
+    /**
+     * 拼接 Content-Disposition 响应头
+     *
+     * filename* 携带 UTF-8 编码的完整文件名，供支持 RFC 5987 的浏览器使用。
+     * filename 携带 ASCII 兜底文件名，兼容不识别 filename* 的旧客户端。
+     *
+     * @param dispositionType inline 或 attachment
+     * @param filename        原始文件名
+     * @return 响应头的值
+     */
     private static String buildContentDisposition(String dispositionType, String filename) {
         return StrUtil.format("{};filename=\"{}\";filename*=UTF-8''{}",
                 dispositionType, buildFallbackFilename(filename), HttpUtils.encodeUrlPathSegment(filename));
     }
 
+    /**
+     * 构建 filename 参数使用的 ASCII 兜底文件名
+     *
+     * 文件名放在双引号里，所以双引号和反斜杠要转义，否则会截断或破坏响应头。
+     * 控制字符和非 ASCII 字符替换为 _，避免响应头注入和旧客户端乱码。
+     * 文件名为空时使用 download。
+     *
+     * @param filename 原始文件名
+     * @return 只含可见 ASCII 字符的文件名
+     */
     private static String buildFallbackFilename(String filename) {
         if (StrUtil.isEmpty(filename)) {
             return "download";

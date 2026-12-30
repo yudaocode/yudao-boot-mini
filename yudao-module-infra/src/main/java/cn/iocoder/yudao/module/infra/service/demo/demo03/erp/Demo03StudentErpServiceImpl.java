@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.erp.Demo03CourseErpMa
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.erp.Demo03GradeErpMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.erp.Demo03StudentErpMapper;
 import javax.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -82,14 +83,16 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
         deleteDemo03GradeByStudentIds(ids);
     }
 
-    private void validateDemo03StudentExists(List<Long> ids) {
+    @VisibleForTesting
+    void validateDemo03StudentExists(List<Long> ids) {
         List<Demo03StudentDO> list = demo03StudentErpMapper.selectByIds(ids);
         if (CollUtil.isEmpty(list) || list.size() != ids.size()) {
             throw exception(DEMO03_STUDENT_NOT_EXISTS);
         }
     }
 
-    private void validateDemo03StudentExists(Long id) {
+    @VisibleForTesting
+    void validateDemo03StudentExists(Long id) {
         if (demo03StudentErpMapper.selectById(id) == null) {
             throw exception(DEMO03_STUDENT_NOT_EXISTS);
         }
@@ -104,8 +107,6 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     public PageResult<Demo03StudentDO> getDemo03StudentPage(Demo03StudentErpPageReqVO pageReqVO) {
         return demo03StudentErpMapper.selectPage(pageReqVO);
     }
-
-    // ==================== 子表（学生课程） ====================
 
     @Override
     public PageResult<Demo03CourseDO> getDemo03CoursePage(PageParam pageReqVO, Long studentId) {
@@ -144,7 +145,8 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
         return demo03CourseErpMapper.selectById(id);
     }
 
-    private void validateDemo03CourseExists(Long id) {
+    @VisibleForTesting
+    void validateDemo03CourseExists(Long id) {
         if (demo03CourseErpMapper.selectById(id) == null) {
             throw exception(DEMO03_COURSE_NOT_EXISTS);
         }
@@ -155,10 +157,8 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     }
 
     private void deleteDemo03CourseByStudentIds(List<Long> studentIds) {
-        demo03CourseErpMapper.deleteByStudentIds(studentIds);
+        demo03CourseErpMapper.deleteListByStudentIds(studentIds);
     }
-
-    // ==================== 子表（学生班级） ====================
 
     @Override
     public PageResult<Demo03GradeDO> getDemo03GradePage(PageParam pageReqVO, Long studentId) {
@@ -202,7 +202,8 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
         return demo03GradeErpMapper.selectById(id);
     }
 
-    private void validateDemo03GradeExists(Long id) {
+    @VisibleForTesting
+    void validateDemo03GradeExists(Long id) {
         if (demo03GradeErpMapper.selectById(id) == null) {
             throw exception(DEMO03_GRADE_NOT_EXISTS);
         }
@@ -213,7 +214,7 @@ public class Demo03StudentErpServiceImpl implements Demo03StudentErpService {
     }
 
     private void deleteDemo03GradeByStudentIds(List<Long> studentIds) {
-        demo03GradeErpMapper.deleteByStudentIds(studentIds);
+        demo03GradeErpMapper.deleteListByStudentIds(studentIds);
     }
 
 }

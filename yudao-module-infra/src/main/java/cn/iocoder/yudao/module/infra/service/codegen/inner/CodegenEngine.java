@@ -2,7 +2,7 @@ package cn.iocoder.yudao.module.infra.service.codegen.inner;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.map.MapUtil;
-import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.template.TemplateConfig;
 import cn.hutool.extra.template.TemplateEngine;
@@ -46,7 +46,13 @@ import org.springframework.util.ClassUtils;
 
 import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.hutool.core.map.MapUtil.getStr;
 import static cn.hutool.core.text.CharSequenceUtil.*;
@@ -130,43 +136,43 @@ public class CodegenEngine {
                     vueFilePath("views/${table.moduleName}/${table.businessName}/components/${subSimpleClassName}List.vue"))
             // VUE3_ELEMENT_PLUS
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/index.vue"),
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/form.vue"),
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/${simpleClassName}Form.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/import.vue"),
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/${simpleClassName}ImportForm.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/components/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/components/${subSimpleClassName}Form.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/components/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/components/${subSimpleClassName}Form.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/components/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/components/${subSimpleClassName}Form.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/components/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/components/${subSimpleClassName}List.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("views/components/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3FilePath("views/${table.moduleName}/${table.businessName}/components/${subSimpleClassName}List.vue"))
+                    vue3FilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ELEMENT_PLUS.getType(), vue3TemplatePath("api/api.ts"),
-                    vue3FilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3FilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("api/api.ts"),
-                    vue3UniappFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3UniappFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/index.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("components/search-form.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/components/search-form.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/modules/search-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/form/index.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/form/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/form/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/detail/index.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/detail/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/detail/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/index_tree.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("components/breadcrumb_tree.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/components/breadcrumb.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/modules/breadcrumb.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/detail_master.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/detail/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/detail/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/detail_erp.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/detail/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/detail/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_ADMIN_UNIAPP_WOT.getType(), vue3AdminUniappTemplatePath("views/form_sub_erp.vue"),
-                    vue3UniappFilePath("pages-${table.moduleName}/${table.businessName}/${subSimpleClassName_strikeCase}/form/index.vue"))
+                    vue3UniappFilePath("pages-${frontModuleName}/${frontBusinessName}/${subSimpleClassName_strikeCase}/form/index.vue"))
             // VUE3_VBEN2_ANTD_SCHEMA
             .put(CodegenFrontTypeEnum.VUE3_VBEN2_ANTD_SCHEMA.getType(), vue3VbenTemplatePath("views/data.ts"),
                     vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/${classNameVar}.data.ts"))
@@ -178,124 +184,124 @@ public class CodegenEngine {
                     vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
             // VUE3_VBEN5_ANTD_SCHEMA
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/data.ts"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/data.ts"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/data.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/index.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/form.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/import.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/import-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("api/api.ts"),
-                    vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3VbenFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/modules/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/modules/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/modules/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/modules/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_SCHEMA.getType(), vue3Vben5AntdSchemaTemplatePath("views/modules/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             // VUE3_VBEN5_ANTD
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/index.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/form.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/import.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/import-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("api/api.ts"),
-                    vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3VbenFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/modules/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/modules/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/modules/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/modules/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTD_GENERAL.getType(), vue3Vben5AntdGeneralTemplatePath("views/modules/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             // VUE3_VBEN5_EP_SCHEMA
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/data.ts"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/data.ts"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/data.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/index.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/form.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/import.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/import-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("api/api.ts"),
-                    vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3VbenFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/modules/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/modules/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/modules/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/modules/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_SCHEMA.getType(), vue3Vben5EpSchemaTemplatePath("views/modules/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             // VUE3_VBEN5_EP
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/index.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/form.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/import.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/import-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("api/api.ts"),
-                    vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3VbenFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/modules/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/modules/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/modules/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/modules/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_EP_GENERAL.getType(), vue3Vben5EpGeneralTemplatePath("views/modules/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             // VUE3_VBEN5_ANTDV_NEXT_SCHEMA
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/data.ts"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/data.ts"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/data.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/index.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/form.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/import.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/import-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("api/api.ts"),
-                    vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3VbenFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/modules/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/modules/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/modules/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/modules/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_SCHEMA.getType(), vue3Vben5AntdvNextSchemaTemplatePath("views/modules/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             // VUE3_VBEN5_ANTDV_NEXT_GENERAL
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/index.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/index.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/index.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/form.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/import.vue"),
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/import-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/import-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("api/api.ts"),
-                    vue3VbenFilePath("api/${table.moduleName}/${table.businessName}/index.ts"))
+                    vue3VbenFilePath("api/${frontModuleName}/${frontBusinessName}/index.ts"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/modules/form_sub_normal.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/modules/form_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/modules/form_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-form.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/modules/list_sub_inner.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .put(CodegenFrontTypeEnum.VUE3_VBEN5_ANTDV_NEXT_GENERAL.getType(), vue3Vben5AntdvNextGeneralTemplatePath("views/modules/list_sub_erp.vue"),  // 特殊：主子表专属逻辑
-                    vue3VbenFilePath("views/${table.moduleName}/${table.businessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
+                    vue3VbenFilePath("views/${frontModuleName}/${frontBusinessName}/modules/${subSimpleClassName_strikeCase}-list.vue"))
             .build();
 
     @Resource
@@ -351,7 +357,8 @@ public class CodegenEngine {
         globalBindingMap.put("jakartaPackage", jakartaEnable ? "jakarta" : "javax");
         globalBindingMap.put("voType", codegenProperties.getVoType());
         globalBindingMap.put("deleteBatchEnable", codegenProperties.getDeleteBatchEnable());
-        globalBindingMap.put("importEnable", codegenProperties.getImportEnable());
+        globalBindingMap.put("importEnable", Boolean.TRUE.equals(codegenProperties.getImportEnable()));
+        globalBindingMap.put("exportEnable", Boolean.TRUE.equals(codegenProperties.getExportEnable()));
         // 全局 Java Bean
         globalBindingMap.put("CommonResultClassName", CommonResult.class.getName());
         globalBindingMap.put("PageResultClassName", PageResult.class.getName());
@@ -421,7 +428,7 @@ public class CodegenEngine {
                     return;
                 }
             } else if (isImportTemplate(vmPath)) {
-                // 关闭 import 时，跳过 ImportExcelVO / ImportRespVO 的生成
+                // 关闭 import 时，跳过 ImportExcelVO、ImportRespVO 和前端导入弹窗的生成
                 if (!Boolean.TRUE.equals(codegenProperties.getImportEnable())) {
                     return;
                 }
@@ -432,6 +439,17 @@ public class CodegenEngine {
         return result;
     }
 
+    /**
+     * 渲染一个模板，并按格式化后的文件路径放入结果
+     *
+     * 生成前会登记文件路径。不同模板生成到同一路径时抛出异常，避免后生成的文件覆盖先生成的。
+     *
+     * @param result           生成结果，key 是文件路径，value 是代码
+     * @param generatedSources 已生成的文件路径及来源模板
+     * @param vmPath           模板路径
+     * @param filePath         带占位符的文件路径
+     * @param bindingMap       模板变量
+     */
     private void generateCode(Map<String, String> result, Map<String, String> generatedSources, String vmPath,
                               String filePath, Map<String, Object> bindingMap) {
         filePath = formatFilePath(filePath, bindingMap);
@@ -454,6 +472,20 @@ public class CodegenEngine {
         }
     }
 
+    /**
+     * 按子表逐个渲染子表模板
+     *
+     * 只渲染与主表模板类型匹配的 _normal、_erp、_inner 模板。
+     * 渲染每个子表前，把子表下标 subIndex 放入共享的 bindingMap，全部渲染后再移除。
+     *
+     * @param table            主表定义
+     * @param subTables        子表数组
+     * @param result           生成结果
+     * @param generatedSources 已生成的文件路径及来源模板
+     * @param vmPath           模板路径
+     * @param filePath         带占位符的文件路径
+     * @param bindingMap       模板变量
+     */
     private void generateSubCode(CodegenTableDO table, List<CodegenTableDO> subTables,
                                  Map<String, String> result, Map<String, String> generatedSources, String vmPath,
                                  String filePath, Map<String, Object> bindingMap) {
@@ -463,15 +495,15 @@ public class CodegenEngine {
         }
         // 主子表的模式匹配。目的：过滤掉个性化的模版
         if (vmPath.contains("_normal")
-                && ObjectUtil.notEqual(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_NORMAL.getType())) {
+                && ObjUtil.notEqual(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_NORMAL.getType())) {
             return;
         }
         if (vmPath.contains("_erp")
-                && ObjectUtil.notEqual(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_ERP.getType())) {
+                && ObjUtil.notEqual(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_ERP.getType())) {
             return;
         }
         if (vmPath.contains("_inner")
-                && ObjectUtil.notEqual(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_INNER.getType())) {
+                && ObjUtil.notEqual(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_INNER.getType())) {
             return;
         }
 
@@ -498,9 +530,9 @@ public class CodegenEngine {
         if (!StrUtil.containsAny(vmPath, "vben5", "vue3_admin_uniapp")) {
             content = content.replaceAll(",\\r?\\n}", "\n}").replaceAll(",\\r?\\n  }", "\n  }");
         }
-        // Vue 界面：去除多的 dateFormatter，只有一个的情况下，说明没使用到
-        if (StrUtil.count(content, "dateFormatter") == 1) {
-            content = StrUtils.removeLineContains(content, "dateFormatter");
+        // Vue 界面：去除多的 dateTimeColumnFormatter，只有一个的情况下，说明没使用到
+        if (StrUtil.count(content, "dateTimeColumnFormatter") == 1) {
+            content = StrUtils.removeLineContains(content, "dateTimeColumnFormatter");
         }
         // Vue2 界面：修正 $refs
         if (StrUtil.count(content, "this.refs") >= 1) {
@@ -510,11 +542,21 @@ public class CodegenEngine {
         if (StrUtil.count(content, "getIntDictOptions") == 1) {
             content = content.replace("getIntDictOptions, ", "");
         }
-        if (StrUtil.count(content, "getStrDictOptions") == 1) {
-            content = content.replace("getStrDictOptions, ", "");
+        if (StrUtil.count(content, "getStringDictOptions") == 1) {
+            content = content.replace("getStringDictOptions, ", "");
         }
         if (StrUtil.count(content, "getBoolDictOptions") == 1) {
             content = content.replace("getBoolDictOptions, ", "");
+        }
+        // Vben5 界面：去除 @vben/hooks 中未使用的具名字典入口；只剩它一个时，整行 import 去除
+        if (vmPath.contains("vben5")) {
+            for (String dictMethod : new String[]{"getBoolDictOptions", "getIntDictOptions", "getStringDictOptions"}) {
+                if (StrUtil.count(content, dictMethod) != 1) {
+                    continue;
+                }
+                content = StrUtils.removeLineContains(content, "import { " + dictMethod + " } from '@vben/hooks'");
+                content = content.replace(dictMethod + ", ", "").replace(", " + dictMethod + " }", " }");
+            }
         }
         if (StrUtil.count(content, "DICT_TYPE.") == 0) {
             content = StrUtils.removeLineContains(content, "DICT_TYPE");
@@ -529,6 +571,19 @@ public class CodegenEngine {
         return content;
     }
 
+    /**
+     * 在全局变量的基础上，构建一张表的模板变量
+     *
+     * 包括类名、权限前缀，以及树表、主子表、VO 模式各自需要的变量。
+     * 主子表时会校验子表类名不与主表、其它子表重复。主表合并子表字段时，还会校验子表字段名不与主表字段重名。
+     *
+     * @param dbType         数据库类型
+     * @param table          表定义
+     * @param columns        字段定义数组
+     * @param subTables      子表数组，非主子表时为空
+     * @param subColumnsList 子表的字段定义数组
+     * @return 模板变量
+     */
     private Map<String, Object> initBindingMap(DbType dbType, CodegenTableDO table, List<CodegenColumnDO> columns,
                                                List<CodegenTableDO> subTables, List<List<CodegenColumnDO>> subColumnsList) {
         // 创建 bindingMap
@@ -552,15 +607,23 @@ public class CodegenEngine {
         bindingMap.put("simpleClassName_strikeCase", simpleClassNameStrikeCase);
         // permission 前缀
         bindingMap.put("permissionPrefix", table.getModuleName() + ":" + simpleClassNameStrikeCase);
+        // 前端目录：Vue3、Vben5、Admin UniApp 使用短横线，旧的 Vue2、Vben2 保持原值；Java 包名、接口 URL、权限标识不受影响
+        boolean frontKebabCase = isFrontKebabCase(table.getFrontType());
+        bindingMap.put("frontModuleName", frontKebabCase
+                ? toFrontKebabCase(table.getModuleName()) : table.getModuleName());
+        bindingMap.put("frontBusinessName", frontKebabCase
+                ? toFrontKebabCase(table.getBusinessName(), subAfter(table.getTableName(), '_', false),
+                simpleClassName, className)
+                : table.getBusinessName());
 
         // 特殊：树表专属逻辑
         if (CodegenTemplateTypeEnum.isTree(table.getTemplateType())) {
             CodegenColumnDO treeParentColumn = CollUtil.findOne(columns,
-                    column -> Objects.equals(column.getId(), table.getTreeParentColumnId()));
+                    column -> ObjUtil.equals(column.getId(), table.getTreeParentColumnId()));
             bindingMap.put("treeParentColumn", treeParentColumn);
             bindingMap.put("treeParentColumn_javaField_underlineCase", toUnderlineCase(treeParentColumn.getJavaField()));
             CodegenColumnDO treeNameColumn = CollUtil.findOne(columns,
-                    column -> Objects.equals(column.getId(), table.getTreeNameColumnId()));
+                    column -> ObjUtil.equals(column.getId(), table.getTreeNameColumnId()));
             bindingMap.put("treeNameColumn", treeNameColumn);
             bindingMap.put("treeNameColumn_javaField_underlineCase", toUnderlineCase(treeNameColumn.getJavaField()));
         }
@@ -590,7 +653,7 @@ public class CodegenEngine {
                 List<CodegenColumnDO> subColumns = subColumnsList.get(i);
                 subPrimaryColumns.add(CollectionUtils.findFirst(subColumns, CodegenColumnDO::getPrimaryKey)); //
                 CodegenColumnDO subColumn = CollectionUtils.findFirst(subColumns, // 关联的字段
-                        column -> Objects.equals(column.getId(), subTable.getSubJoinColumnId()));
+                        column -> ObjUtil.equals(column.getId(), subTable.getSubJoinColumnId()));
                 subJoinColumns.add(subColumn);
                 subJoinColumnStrikeCases.add(toSymbolCase(subColumn.getJavaField(), '-')); // 将 DictType 转换成 dict-type
                 // className 相关
@@ -619,14 +682,14 @@ public class CodegenEngine {
         }
 
         // 多个 vm 公用的 VO 变量
-        if (ObjectUtil.equal(codegenProperties.getVoType(), CodegenVOTypeEnum.VO.getType())) {
+        if (ObjUtil.equals(codegenProperties.getVoType(), CodegenVOTypeEnum.VO.getType())) {
             String prefixClass = CodegenSceneEnum.valueOf(table.getScene()).getPrefixClass();
             bindingMap.put("saveReqVOClass", prefixClass + className + "SaveReqVO");
             bindingMap.put("updateReqVOClass", prefixClass + className + "SaveReqVO");
             bindingMap.put("respVOClass", prefixClass + className + "RespVO");
             bindingMap.put("saveReqVOVar", "createReqVO");
             bindingMap.put("updateReqVOVar", "updateReqVO");
-        } else if (ObjectUtil.equal(codegenProperties.getVoType(), CodegenVOTypeEnum.DO.getType())) {
+        } else if (ObjUtil.equals(codegenProperties.getVoType(), CodegenVOTypeEnum.DO.getType())) {
             bindingMap.put("saveReqVOClass", className + "DO");
             bindingMap.put("updateReqVOClass", className + "DO");
             bindingMap.put("respVOClass", className + "DO");
@@ -636,6 +699,15 @@ public class CodegenEngine {
         return bindingMap;
     }
 
+    /**
+     * 获得要渲染的模板，key 是模板路径，value 是带占位符的文件路径
+     *
+     * 由后端模板和前端类型对应的前端模板组成。
+     * Boot 项目去掉 api、server 子模块目录。关闭单元测试时去掉单测和 H2 SQL 模板。不使用 VO 模式时去掉 RespVO、SaveReqVO 模板。
+     *
+     * @param frontType 前端类型
+     * @return 模板集合
+     */
     private Map<String, String> getTemplates(Integer frontType) {
         Map<String, String> templates = new LinkedHashMap<>();
         templates.putAll(SERVER_TEMPLATES);
@@ -654,13 +726,22 @@ public class CodegenEngine {
             templates.remove("codegen/sql/h2.vm");
         }
         // 如果禁用 VO 类型，则移除对应的模版
-        if (ObjectUtil.notEqual(codegenProperties.getVoType(), CodegenVOTypeEnum.VO.getType())) {
+        if (ObjUtil.notEqual(codegenProperties.getVoType(), CodegenVOTypeEnum.VO.getType())) {
             templates.remove(javaTemplatePath("controller/vo/respVO"));
             templates.remove(javaTemplatePath("controller/vo/saveReqVO"));
         }
         return templates;
     }
 
+    /**
+     * 把文件路径中的占位符替换为模板变量的值
+     *
+     * bindingMap 中有 subIndex 时，按该下标替换子表相关的占位符。
+     *
+     * @param filePath   带占位符的文件路径
+     * @param bindingMap 模板变量
+     * @return 文件路径
+     */
     @SuppressWarnings("unchecked")
     private String formatFilePath(String filePath, Map<String, Object> bindingMap) {
         filePath = StrUtil.replace(filePath, "${basePackage}",
@@ -678,6 +759,8 @@ public class CodegenEngine {
         filePath = StrUtil.replace(filePath, "${table.moduleName}", table.getModuleName());
         filePath = StrUtil.replace(filePath, "${table.businessName}", table.getBusinessName());
         filePath = StrUtil.replace(filePath, "${table.className}", table.getClassName());
+        filePath = StrUtil.replace(filePath, "${frontModuleName}", getStr(bindingMap, "frontModuleName"));
+        filePath = StrUtil.replace(filePath, "${frontBusinessName}", getStr(bindingMap, "frontBusinessName"));
         // 特殊：主子表专属逻辑
         Integer subIndex = (Integer) bindingMap.get("subIndex");
         if (subIndex != null) {
@@ -691,6 +774,88 @@ public class CodegenEngine {
                     ((List<String>) bindingMap.get("subSimpleClassName_strikeCases")).get(subIndex));
         }
         return filePath;
+    }
+
+    /**
+     * 判断前端类型的目录是否使用短横线
+     *
+     * 旧的 Vue2、Vben2 模板保持原有目录，其它前端类型使用短横线
+     *
+     * @param frontType 前端类型
+     * @return 是否使用短横线
+     */
+    private static boolean isFrontKebabCase(Integer frontType) {
+        return ObjectUtils.notEqualsAny(frontType, CodegenFrontTypeEnum.VUE2_ELEMENT_UI.getType(),
+                CodegenFrontTypeEnum.VUE3_VBEN2_ANTD_SCHEMA.getType());
+    }
+
+    /**
+     * 把模块名、业务名转换成前端目录使用的短横线写法，例如说 apiAccessLog、api_access_log 转换成 api-access-log
+     *
+     * 1. 含 _、- 或大写字母时，按分隔符和驼峰拆词
+     * 2. 全小写时，单词边界已经丢失（默认的 businessName 由表名转驼峰后全小写得到），依次用 wordSources 找回：
+     *    拆词后去掉 - 与 name 相同时才采用，都不相同时原样返回
+     *
+     * 数字跟随前一个单词，例如说 demo03_student 转换成 demo03-student、OAuth2Client 转换成 oauth2-client
+     *
+     * @param name        模块名或业务名
+     * @param wordSources 用于找回单词边界的名字，例如说去掉模块前缀的表名、类名
+     * @return 短横线写法
+     */
+    @VisibleForTesting
+    static String toFrontKebabCase(String name, String... wordSources) {
+        if (StrUtil.isEmpty(name)) {
+            return name;
+        }
+        if (!name.equals(name.toLowerCase()) || StrUtil.containsAny(name, "_", "-")) {
+            return splitKebabWords(name);
+        }
+        for (String wordSource : wordSources) {
+            if (StrUtil.isEmpty(wordSource)) {
+                continue;
+            }
+            String kebabCase = splitKebabWords(wordSource);
+            if (kebabCase.replace("-", "").equals(name)) {
+                return kebabCase;
+            }
+        }
+        return name;
+    }
+
+    /**
+     * 按 _、- 和驼峰拆词，转成小写的短横线写法
+     *
+     * 小写字母或数字后的大写字母开始新单词；连续两个以上的大写字母（缩写）后接小写时，最后一个大写字母开始新单词，
+     * 例如说 APIAccessLog 转换成 api-access-log。数字不单独成词
+     *
+     * @param name 名字
+     * @return 短横线写法
+     */
+    private static String splitKebabWords(String name) {
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '_' || c == '-') {
+                appendKebabSeparator(builder);
+                continue;
+            }
+            if (i > 0 && Character.isUpperCase(c)) {
+                char prev = name.charAt(i - 1);
+                boolean acronymEnd = Character.isUpperCase(prev) && i >= 2 && Character.isUpperCase(name.charAt(i - 2))
+                        && i + 1 < name.length() && Character.isLowerCase(name.charAt(i + 1));
+                if (Character.isLowerCase(prev) || Character.isDigit(prev) || acronymEnd) {
+                    appendKebabSeparator(builder);
+                }
+            }
+            builder.append(Character.toLowerCase(c));
+        }
+        return StrUtil.removeSuffix(builder, "-");
+    }
+
+    private static void appendKebabSeparator(StringBuilder builder) {
+        if (builder.length() > 0 && builder.charAt(builder.length() - 1) != '-') {
+            builder.append('-');
+        }
     }
 
     private static String javaTemplatePath(String path) {
@@ -804,9 +969,10 @@ public class CodegenEngine {
      */
     private static boolean matchVue3AdminUniappTemplate(CodegenTableDO table, String path) {
         boolean tree = CodegenTemplateTypeEnum.isTree(table.getTemplateType());
-        boolean masterSubmit = ObjectUtil.equals(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_NORMAL.getType())
-                || ObjectUtil.equals(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_INNER.getType());
-        boolean masterErp = ObjectUtil.equals(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_ERP.getType());
+        boolean masterSubmit = ObjectUtils.equalsAny(table.getTemplateType(),
+                CodegenTemplateTypeEnum.MASTER_NORMAL.getType(), CodegenTemplateTypeEnum.MASTER_INNER.getType());
+        boolean masterErp = ObjUtil.equals(table.getTemplateType(), CodegenTemplateTypeEnum.MASTER_ERP.getType());
+        // 1. 专用模板：只在对应的表类型下生成
         if (path.contains("_tree")) {
             return tree;
         }
@@ -816,9 +982,12 @@ public class CodegenEngine {
         if (path.contains("_erp")) {
             return masterErp;
         }
+        // 2. 通用模板：已由专用模板替代的页面不再生成
+        // 2.1 树表使用 _tree 的列表页，跳过通用列表页
         if (tree && path.endsWith("views/index.vue.vm")) {
             return false;
         }
+        // 2.2 主子表使用 detail_master、_erp 的详情页，跳过通用详情页。其它通用模板照常生成
         return !(masterSubmit || masterErp) || !path.endsWith("views/detail/index.vue.vm");
     }
 

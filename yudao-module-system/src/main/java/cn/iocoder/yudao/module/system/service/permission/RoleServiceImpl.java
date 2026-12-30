@@ -1,9 +1,7 @@
 package cn.iocoder.yudao.module.system.service.permission;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -27,9 +25,14 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.validation.annotation.Validated;
 
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static cn.iocoder.yudao.framework.common.exception.util.ServiceExceptionUtil.exception;
 import static cn.iocoder.yudao.framework.common.util.collection.CollectionUtils.convertMap;
@@ -42,14 +45,15 @@ import static cn.iocoder.yudao.module.system.enums.LogRecordConstants.*;
  * @author 芋道源码
  */
 @Service
+@Validated
 @Slf4j
 public class RoleServiceImpl implements RoleService {
 
     @Resource
-    private PermissionService permissionService;
+    private RoleMapper roleMapper;
 
     @Resource
-    private RoleMapper roleMapper;
+    private PermissionService permissionService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -61,7 +65,7 @@ public class RoleServiceImpl implements RoleService {
 
         // 2. 插入到数据库
         RoleDO role = BeanUtils.toBean(createReqVO, RoleDO.class)
-                .setType(ObjectUtil.defaultIfNull(type, RoleTypeEnum.CUSTOM.getType()))
+                .setType(ObjUtil.defaultIfNull(type, RoleTypeEnum.CUSTOM.getType()))
                 .setStatus(ObjUtil.defaultIfNull(createReqVO.getStatus(), CommonStatusEnum.ENABLE.getStatus()))
                 .setDataScope(DataScopeEnum.ALL.getScope()); // 默认可查看所有数据。原因是，可能一些项目不需要项目权限
         roleMapper.insert(role);
@@ -97,11 +101,8 @@ public class RoleServiceImpl implements RoleService {
         validateRoleForUpdate(id);
 
         // 更新数据范围
-        RoleDO updateObject = new RoleDO();
-        updateObject.setId(id);
-        updateObject.setDataScope(dataScope);
-        updateObject.setDataScopeDeptIds(dataScopeDeptIds);
-        roleMapper.updateById(updateObject);
+        roleMapper.updateById(new RoleDO().setId(id)
+                .setDataScope(dataScope).setDataScopeDeptIds(dataScopeDeptIds));
     }
 
     @Override
@@ -141,7 +142,7 @@ public class RoleServiceImpl implements RoleService {
      * 2. 是否存在相同编码的角色
      *
      * @param name 角色名字
-     * @param code 角色额编码
+     * @param code 角色编码
      * @param id 角色编号
      */
     @VisibleForTesting
@@ -152,7 +153,7 @@ public class RoleServiceImpl implements RoleService {
         }
         // 1. 该 name 名字被其它角色所使用
         RoleDO role = roleMapper.selectByName(name);
-        if (role != null && !role.getId().equals(id)) {
+        if (role != null && ObjUtil.notEqual(role.getId(), id)) {
             throw exception(ROLE_NAME_DUPLICATE, name);
         }
         // 2. 是否存在相同编码的角色
@@ -161,15 +162,16 @@ public class RoleServiceImpl implements RoleService {
         }
         // 该 code 编码被其它角色所使用
         role = roleMapper.selectByCode(code);
-        if (role != null && !role.getId().equals(id)) {
+        if (role != null && ObjUtil.notEqual(role.getId(), id)) {
             throw exception(ROLE_CODE_DUPLICATE, code);
         }
     }
 
     /**
-     * 校验角色是否可以被更新
+     * 校验角色是否可以被更新或删除
      *
      * @param id 角色编号
+     * @return 角色
      */
     @VisibleForTesting
     RoleDO validateRoleForUpdate(Long id) {
@@ -177,7 +179,7 @@ public class RoleServiceImpl implements RoleService {
         if (role == null) {
             throw exception(ROLE_NOT_EXISTS);
         }
-        // 内置角色，不允许删除
+        // 内置角色，不允许更新或删除
         if (RoleTypeEnum.SYSTEM.getType().equals(role.getType())) {
             throw exception(ROLE_CAN_NOT_UPDATE_SYSTEM_TYPE_ROLE);
         }
@@ -196,7 +198,6 @@ public class RoleServiceImpl implements RoleService {
         return roleMapper.selectById(id);
     }
 
-
     @Override
     public List<RoleDO> getRoleListByStatus(Collection<Integer> statuses) {
         return roleMapper.selectListByStatus(statuses);
@@ -209,7 +210,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public List<RoleDO> getRoleList(Collection<Long> ids) {
-        if (CollectionUtil.isEmpty(ids)) {
+        if (CollUtil.isEmpty(ids)) {
             return Collections.emptyList();
         }
         return roleMapper.selectByIds(ids);
@@ -217,7 +218,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public List<RoleDO> getRoleListFromCache(Collection<Long> ids) {
-        if (CollectionUtil.isEmpty(ids)) {
+        if (CollUtil.isEmpty(ids)) {
             return Collections.emptyList();
         }
         // 这里采用 for 循环从缓存中获取，主要考虑 Spring CacheManager 无法批量操作的问题
@@ -232,7 +233,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public boolean hasAnySuperAdmin(Collection<Long> ids) {
-        if (CollectionUtil.isEmpty(ids)) {
+        if (CollUtil.isEmpty(ids)) {
             return false;
         }
         RoleServiceImpl self = getSelf();
@@ -256,7 +257,7 @@ public class RoleServiceImpl implements RoleService {
             if (role == null) {
                 throw exception(ROLE_NOT_EXISTS);
             }
-            if (!CommonStatusEnum.ENABLE.getStatus().equals(role.getStatus())) {
+            if (CommonStatusEnum.isDisable(role.getStatus())) {
                 throw exception(ROLE_IS_DISABLE, role.getName());
             }
         });

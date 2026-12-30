@@ -33,7 +33,7 @@ public class OperateLogRespVO implements VO {
     @ExcelProperty("操作人")
     private String userName;
 
-    @Schema(description = "用户类型", requiredMode = Schema.RequiredMode.REQUIRED, example = "1", implementation = Integer.class)
+    @Schema(description = "用户类型，参见 UserTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1", implementation = Integer.class)
     @ExcelProperty("用户类型")
     @DictFormat(DictTypeConstants.USER_TYPE)
     private Integer userType;
@@ -57,7 +57,6 @@ public class OperateLogRespVO implements VO {
     private String extra;
 
     @Schema(description = "请求方法名", requiredMode = Schema.RequiredMode.REQUIRED, example = "GET")
-    @NotEmpty(message = "请求方法名不能为空")
     private String requestMethod;
 
     @Schema(description = "请求地址", requiredMode = Schema.RequiredMode.REQUIRED, example = "/xxx/yyy")

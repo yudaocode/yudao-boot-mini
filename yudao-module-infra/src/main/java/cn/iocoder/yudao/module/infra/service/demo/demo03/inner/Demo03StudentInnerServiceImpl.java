@@ -1,7 +1,7 @@
 package cn.iocoder.yudao.module.infra.service.demo.demo03.inner;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.ObjUtil;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.object.BeanUtils;
 import cn.iocoder.yudao.module.infra.controller.admin.demo.demo03.inner.vo.Demo03StudentInnerPageReqVO;
@@ -13,6 +13,7 @@ import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.inner.Demo03CourseInn
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.inner.Demo03GradeInnerMapper;
 import cn.iocoder.yudao.module.infra.dal.mysql.demo.demo03.inner.Demo03StudentInnerMapper;
 import javax.annotation.Resource;
+import com.google.common.annotations.VisibleForTesting;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -94,14 +95,16 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
         deleteDemo03GradeByStudentIds(ids);
     }
 
-    private void validateDemo03StudentExists(List<Long> ids) {
+    @VisibleForTesting
+    void validateDemo03StudentExists(List<Long> ids) {
         List<Demo03StudentDO> list = demo03StudentInnerMapper.selectByIds(ids);
         if (CollUtil.isEmpty(list) || list.size() != ids.size()) {
             throw exception(DEMO03_STUDENT_NOT_EXISTS);
         }
     }
 
-    private void validateDemo03StudentExists(Long id) {
+    @VisibleForTesting
+    void validateDemo03StudentExists(Long id) {
         if (demo03StudentInnerMapper.selectById(id) == null) {
             throw exception(DEMO03_STUDENT_NOT_EXISTS);
         }
@@ -117,8 +120,6 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
         return demo03StudentInnerMapper.selectPage(pageReqVO);
     }
 
-    // ==================== 子表（学生课程） ====================
-
     @Override
     public List<Demo03CourseDO> getDemo03CourseListByStudentId(Long studentId) {
         return demo03CourseInnerMapper.selectListByStudentId(studentId);
@@ -130,10 +131,11 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
     }
 
     private void updateDemo03CourseList(Long studentId, List<Demo03CourseDO> list) {
+        // 第一步，按编号对比新老数据，获得添加、修改、删除的列表
         list.forEach(o -> o.setStudentId(studentId).clean());
         List<Demo03CourseDO> oldList = demo03CourseInnerMapper.selectListByStudentId(studentId);
         List<List<Demo03CourseDO>> diffList = diffList(oldList, list, (oldVal, newVal) -> {
-            boolean same = ObjectUtil.equal(oldVal.getId(), newVal.getId());
+            boolean same = ObjUtil.equals(oldVal.getId(), newVal.getId());
             if (same) {
                 newVal.setId(oldVal.getId());
             }
@@ -157,10 +159,8 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
     }
 
     private void deleteDemo03CourseByStudentIds(List<Long> studentIds) {
-        demo03CourseInnerMapper.deleteByStudentIds(studentIds);
+        demo03CourseInnerMapper.deleteListByStudentIds(studentIds);
     }
-
-    // ==================== 子表（学生班级） ====================
 
     @Override
     public Demo03GradeDO getDemo03GradeByStudentId(Long studentId) {
@@ -188,7 +188,7 @@ public class Demo03StudentInnerServiceImpl implements Demo03StudentInnerService 
     }
 
     private void deleteDemo03GradeByStudentIds(List<Long> studentIds) {
-        demo03GradeInnerMapper.deleteByStudentIds(studentIds);
+        demo03GradeInnerMapper.deleteListByStudentIds(studentIds);
     }
 
 }

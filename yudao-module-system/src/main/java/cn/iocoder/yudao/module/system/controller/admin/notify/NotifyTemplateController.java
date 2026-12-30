@@ -1,6 +1,5 @@
 package cn.iocoder.yudao.module.system.controller.admin.notify;
 
-import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.enums.UserTypeEnum;
 import cn.iocoder.yudao.framework.common.pojo.CommonResult;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
@@ -18,7 +17,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import javax.annotation.Resource;
 import javax.validation.Valid;
@@ -39,7 +45,7 @@ public class NotifyTemplateController {
     private NotifySendService notifySendService;
 
     @PostMapping("/create")
-    @Operation(summary = "创建站内信模版")
+    @Operation(summary = "新增站内信模版")
     @PreAuthorize("@ss.hasPermission('system:notify-template:create')")
     public CommonResult<Long> createNotifyTemplate(@Valid @RequestBody NotifyTemplateSaveReqVO createReqVO) {
         return success(notifyTemplateService.createNotifyTemplate(createReqVO));
@@ -72,7 +78,7 @@ public class NotifyTemplateController {
     }
 
     @GetMapping("/get")
-    @Operation(summary = "获得站内信模版")
+    @Operation(summary = "查询站内信模版")
     @Parameter(name = "id", description = "编号", required = true, example = "1024")
     @PreAuthorize("@ss.hasPermission('system:notify-template:query')")
     public CommonResult<NotifyTemplateRespVO> getNotifyTemplate(@RequestParam("id") Long id) {
@@ -81,18 +87,17 @@ public class NotifyTemplateController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获得站内信模版分页")
+    @Operation(summary = "查询站内信模版分页")
     @PreAuthorize("@ss.hasPermission('system:notify-template:query')")
     public CommonResult<PageResult<NotifyTemplateRespVO>> getNotifyTemplatePage(@Valid NotifyTemplatePageReqVO pageVO) {
         PageResult<NotifyTemplateDO> pageResult = notifyTemplateService.getNotifyTemplatePage(pageVO);
         return success(BeanUtils.toBean(pageResult, NotifyTemplateRespVO.class));
     }
 
-    @GetMapping({"/list-all-simple", "/simple-list"})
-    @Operation(summary = "获得站内信模版精简列表", description = "只包含被开启的站内信模版，主要用于前端的下拉选项")
+    @GetMapping("/simple-list")
+    @Operation(summary = "查询站内信模版精简列表", description = "包含启用和停用的站内信模版，主要用于前端的下拉选项")
     public CommonResult<List<NotifyTemplateSimpleRespVO>> getSimpleNotifyTemplateList() {
-        List<NotifyTemplateDO> list = notifyTemplateService.getNotifyTemplateListByStatus(
-                CommonStatusEnum.ENABLE.getStatus());
+        List<NotifyTemplateDO> list = notifyTemplateService.getNotifyTemplateListByStatus(null);
         return success(BeanUtils.toBean(list, NotifyTemplateSimpleRespVO.class));
     }
 

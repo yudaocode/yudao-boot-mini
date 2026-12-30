@@ -1,6 +1,149 @@
+<!-- ${table.classComment}详情页 -->
+<script lang="ts" setup>
+#set ($primaryJavaType = $primaryColumn.javaType.toLowerCase())
+#if(${primaryJavaType} == "long" || ${primaryJavaType} == "integer" || ${primaryJavaType} == "short" || ${primaryJavaType} == "float" || ${primaryJavaType} == "double" || ${primaryJavaType} == "bigdecimal" || ${primaryJavaType} == "byte")
+#set ($primaryTsType = "number")
+#else
+#set ($primaryTsType = "string")
+#end
+#if ($voType == 10)
+#set ($respVOType = "${sceneEnum.prefixClass}${table.className}RespVO")
+#else
+#set ($respVOType = $simpleClassName)
+#end
+#set ($hasDict = 0)
+#foreach($column in $columns)
+  #if ($hasDict == 0 && $column.dictType && "" != $column.dictType)
+    #set ($hasDict = 1)
+  #end
+#end
+#set ($hasDateTime = 0)
+#foreach($column in $columns)
+  #if ($hasDateTime == 0 && $column.javaType == "LocalDateTime" && ($voType != 10 || $column.listOperationResult))
+    #set ($hasDateTime = 1)
+  #end
+#end
+import type { ${respVOType} } from '@/api/${frontModuleName}/${frontBusinessName}'
+import { onUnload } from '@dcloudio/uni-app'
+import { onMounted, ref } from 'vue'
+import { useDialog } from '@wot-ui/ui/components/wd-dialog'
+import { useToast } from '@wot-ui/ui/components/wd-toast'
+import { delete${simpleClassName}, get${simpleClassName} } from '@/api/${frontModuleName}/${frontBusinessName}'
+import { useAccess } from '@/hooks/useAccess'
+import { delay, navigateBackPlus } from '@/utils'
+#if ($hasDict == 1)
+import { DICT_TYPE } from '@/utils/constants'
+#end
+#if ($hasDateTime == 1)
+import { formatDateTime } from '@/utils/date'
+#end
+#if ($primaryTsType == "number")
+import { parseId } from '@/utils/id'
+#end
+
+const props = defineProps<{
+  id?: string
+}>()
+
+definePage({
+  style: {
+    navigationBarTitleText: '',
+    navigationStyle: 'custom',
+  },
+})
+
+const { hasAccessByCodes } = useAccess()
+const dialog = useDialog()
+const toast = useToast()
+const detailData = ref<${respVOType}>() // 详情数据
+const deleting = ref(false) // 删除中
+
+/** 返回上一页 */
+function handleBack() {
+  navigateBackPlus('/pages-${frontModuleName}/${frontBusinessName}/index')
+}
+
+/** 加载${table.classComment}详情 */
+async function getDetail() {
+#if ($primaryTsType == "number")
+  const id = parseId(props.id)
+#else
+  const id = props.id
+#end
+  if (!id || deleting.value) return
+  try {
+    toast.loading('加载中...')
+    detailData.value = (await get${simpleClassName}(id)) ?? undefined
+  } catch (error) {
+    handleBack()
+    throw error
+  } finally {
+    toast.close()
+  }
+  // 等加载提示关闭后，再提示记录不存在并返回
+  if (!detailData.value) {
+    toast.warning('记录不存在或已删除')
+    delay(handleBack)
+  }
+}
+
+/** 编辑${table.classComment} */
+function handleEdit() {
+#if ($primaryTsType == "number")
+  const id = parseId(props.id)
+#else
+  const id = props.id
+#end
+  if (!id) return
+  uni.navigateTo({
+    url: `/pages-${frontModuleName}/${frontBusinessName}/form/index?id=#[[${]]#id#[[}]]#`,
+  })
+}
+
+/** 删除${table.classComment} */
+async function handleDelete() {
+#if ($primaryTsType == "number")
+  const id = parseId(props.id)
+#else
+  const id = props.id
+#end
+  if (!id) return
+  try {
+    await dialog.confirm({
+      title: '提示',
+      msg: '确定要删除该${table.classComment}吗？',
+    })
+  } catch {
+    return
+  }
+  deleting.value = true
+  try {
+    // 发起删除
+    await delete${simpleClassName}(id)
+    toast.success('删除成功')
+    // 通知列表刷新并返回
+    uni.$emit('${frontModuleName}:${frontBusinessName}:reload')
+    delay(handleBack)
+  } finally {
+    deleting.value = false
+  }
+}
+
+/** 初始化 */
+onMounted(() => {
+  uni.$on('${frontModuleName}:${frontBusinessName}:reload', getDetail)
+  getDetail()
+})
+
+/** 卸载 */
+onUnload(() => {
+  uni.$off('${frontModuleName}:${frontBusinessName}:reload', getDetail)
+})
+</script>
+
 <template>
   <view class="yd-page-container">
-    <!-- 顶部导航栏 -->
+    <!-- 导航栏 -->
     <wd-navbar
       title="${table.classComment}详情"
       left-arrow placeholder safe-area-inset-top fixed
@@ -11,26 +154,26 @@
     <view>
       <wd-cell-group border>
 #foreach($column in $columns)
-  #if ($column.primaryKey || $column.listOperationResult || $column.createOperation || $column.updateOperation)
+  #if (($voType == 10 && $column.listOperationResult) || ($voType != 10 && ($column.primaryKey || $column.listOperationResult || $column.createOperation || $column.updateOperation)))
     #set ($javaField = $column.javaField)
     #set ($comment = $column.columnComment)
     #if ($column.dictType && "" != $column.dictType)
         <wd-cell title="${comment}">
-          <dict-tag :type="DICT_TYPE.${column.dictType.toUpperCase()}" :value="formData?.${javaField}" />
+          <dict-tag :type="DICT_TYPE.${column.dictType.toUpperCase()}" :value="detailData?.${javaField}" />
         </wd-cell>
     #elseif ($column.javaType == "LocalDateTime")
-        <wd-cell title="${comment}" :value="formatDateTime(formData?.${javaField}) || '-'" />
+        <wd-cell title="${comment}" :value="formatDateTime(detailData?.${javaField})" />
     #elseif ($codegenHelper.isCollection($column))## 多选字段（无字典）：数组拼接展示
-        <wd-cell title="${comment}" :value="formData?.${javaField}?.join('、') || '-'" />
+        <wd-cell title="${comment}" :value="detailData?.${javaField}?.join('、')" />
     #else
-        <wd-cell title="${comment}" :value="formData?.${javaField} ?? '-'" />
+        <wd-cell title="${comment}" :value="detailData?.${javaField}" />
     #end
   #end
 #end
       </wd-cell-group>
     </view>
 
-    <!-- 底部操作按钮 -->
+    <!-- 底部操作 -->
     <view class="yd-detail-footer">
       <view class="yd-detail-footer-actions">
         <wd-button
@@ -49,118 +192,6 @@
     </view>
   </view>
 </template>
-
-<script lang="ts" setup>
-#set ($primaryJavaType = $primaryColumn.javaType.toLowerCase())
-#if(${primaryJavaType} == "long" || ${primaryJavaType} == "integer" || ${primaryJavaType} == "short" || ${primaryJavaType} == "float" || ${primaryJavaType} == "double" || ${primaryJavaType} == "bigdecimal" || ${primaryJavaType} == "byte")
-#set ($primaryTsType = "number")
-#else
-#set ($primaryTsType = "string")
-#end
-#set ($hasDict = 0)
-#foreach($column in $columns)
-  #if ($hasDict == 0 && $column.dictType && "" != $column.dictType)
-    #set ($hasDict = 1)
-  #end
-#end
-#set ($hasDateTime = 0)
-#foreach($column in $columns)
-  #if ($hasDateTime == 0 && $column.javaType == "LocalDateTime")
-    #set ($hasDateTime = 1)
-  #end
-#end
-import type { ${simpleClassName} } from '@/api/${table.moduleName}/${table.businessName}'
-import { onUnload } from '@dcloudio/uni-app'
-import { onMounted, ref } from 'vue'
-import { useDialog } from '@wot-ui/ui/components/wd-dialog'
-import { useToast } from '@wot-ui/ui/components/wd-toast'
-import { delete${simpleClassName}, get${simpleClassName} } from '@/api/${table.moduleName}/${table.businessName}'
-import { useAccess } from '@/hooks/useAccess'
-import { delay, navigateBackPlus } from '@/utils'
-#if ($hasDict == 1)
-import { DICT_TYPE } from '@/utils/constants'
-#end
-#if ($hasDateTime == 1)
-import { formatDateTime } from '@/utils/date'
-#end
-
-const props = defineProps<{
-  id?: ${primaryTsType}
-}>()
-
-definePage({
-  style: {
-    navigationBarTitleText: '',
-    navigationStyle: 'custom',
-  },
-})
-
-const { hasAccessByCodes } = useAccess()
-const dialog = useDialog()
-const toast = useToast()
-const formData = ref<${simpleClassName}>() // 详情数据
-const deleting = ref(false) // 删除状态
-
-/** 返回上一页 */
-function handleBack() {
-  navigateBackPlus('/pages-${table.moduleName}/${table.businessName}/index')
-}
-
-/** 加载${table.classComment}详情 */
-async function getDetail() {
-  if (!props.id || deleting.value) {
-    return
-  }
-  try {
-    toast.loading('加载中...')
-    formData.value = await get${simpleClassName}(props.id)
-  } finally {
-    toast.close()
-  }
-}
-
-/** 编辑${table.classComment} */
-function handleEdit() {
-  uni.navigateTo({
-    url: `/pages-${table.moduleName}/${table.businessName}/form/index?id=#[[${]]#props.id#[[}]]#`,
-  })
-}
-
-/** 删除${table.classComment} */
-async function handleDelete() {
-  if (!props.id) {
-    return
-  }
-  try {
-    await dialog.confirm({
-      title: '提示',
-      msg: '确定要删除该${table.classComment}吗？',
-    })
-  } catch {
-    return
-  }
-  deleting.value = true
-  try {
-    await delete${simpleClassName}(props.id)
-    toast.success('删除成功')
-    uni.$emit('${table.moduleName}:${table.businessName}:reload')
-    delay(handleBack)
-  } finally {
-    deleting.value = false
-  }
-}
-
-/** 初始化 */
-onMounted(() => {
-  uni.$on('${table.moduleName}:${table.businessName}:reload', getDetail)
-  getDetail()
-})
-
-/** 卸载 */
-onUnload(() => {
-  uni.$off('${table.moduleName}:${table.businessName}:reload', getDetail)
-})
-</script>
 
 <style lang="scss" scoped>
 </style>

@@ -1,5 +1,8 @@
 package cn.iocoder.yudao.module.system.controller.admin.permission.vo.menu;
 
+import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
+import cn.iocoder.yudao.framework.common.validation.InEnum;
+import cn.iocoder.yudao.module.system.enums.permission.MenuTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -9,7 +12,7 @@ import javax.validation.constraints.Size;
 
 @Schema(description = "管理后台 - 菜单创建/修改 Request VO")
 @Data
-public class MenuSaveVO {
+public class MenuSaveReqVO {
 
     @Schema(description = "菜单编号", example = "1024")
     private Long id;
@@ -23,8 +26,9 @@ public class MenuSaveVO {
     @Size(max = 100)
     private String permission;
 
-    @Schema(description = "类型，参见 MenuTypeEnum 枚举类", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "类型，参见 MenuTypeEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "菜单类型不能为空")
+    @InEnum(MenuTypeEnum.class)
     private Integer type;
 
     @Schema(description = "显示顺序", requiredMode = Schema.RequiredMode.REQUIRED, example = "1024")
@@ -49,8 +53,9 @@ public class MenuSaveVO {
     @Schema(description = "组件名", example = "SystemUser")
     private String componentName;
 
-    @Schema(description = "状态,见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
+    @Schema(description = "状态，参见 CommonStatusEnum 枚举", requiredMode = Schema.RequiredMode.REQUIRED, example = "1")
     @NotNull(message = "状态不能为空")
+    @InEnum(CommonStatusEnum.class)
     private Integer status;
 
     @Schema(description = "是否可见", example = "false")
